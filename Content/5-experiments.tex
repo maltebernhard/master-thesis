@@ -1,0 +1,260 @@
+\chapter{Experiments}\label{cha:exp}
+
+In this chapter, we evaluate our approach in a virtual 2d environment with a drone-like robot, which follows a target. We describe the environment and task, as well as our evaluation metrics, in \secref{sec:exp:setup}. Within this scenario, we then investigate two key properties of AICON's exploitation of SMRs:
+\begin{itemize}
+    \item In \secref{sec:exp:context}, we compare AICON-generated behavior against the baseline SMR controller we presented in \secref{sec:methods:baseline}. This comparison demonstrates AICON's capability to reactively adapt behavior to context-dependent variations of SMR relevance. By leveraging actions based on their current usefulness, it maintains good performance under environmental variations.
+    \item In \secref{sec:exp:robustness}, we expose the AICON-controlled agent to various sensorimotor disturbances and analyze the effects of deactivating either or both SMRs, to assess their contribution to the behaviors robustness. This analysis reveals that the utilization of SMRs can increase a behavior's resilience to disturbances, but that this advantage depends on the different kinds of disturbances that are involved.
+\end{itemize}
+
+% =========================================================================================================
+\section{Experimental Setup}\label{sec:exp:setup}
+
+% -----------------------------------------------------------
+\subsection{Task and Environment}\label{subsec:exp:setup:env}
+\begin{figure}[t]
+    \centering
+    \input{Images/5/env/env.tex}
+    \vspace{-5mm}
+    \caption[Example Visualization of the Experimental Environment]{Example Visualization of the Experimental Environment: A drone robot (blue) moves (blue arrow) within a 2d environment with a target (green dot). The robot's task is to remain at a specified distance $d^\ast$ to the target (green circle). The robot updates its AICON-based estimate of the target position (red ellipse) utilizing its sensor inputs and encoded SMRs.}\label{fig:env}
+\end{figure}
+\subsubsection{Task}
+In our 2d environment, a drone-like robot is able to move around holonomically. Its task is to remain at a specified, desired distance $d^\ast$ to a target (\figref{fig:env}), essentially following the target as it moves. Furthermore, it should avoid colliding with the target and keep uncertainty over the distance estimate low. Sensing and actuation of the robot, as well as the target's motion, can be impaired by different disturbances.
+
+\subsubsection{Disturbances}
+All sensors emit measurements which are subject to slight, non-$0$-mean Gaussian noise. Additionally, we introduce various disturbances, consisting of: \newpage
+\textbf{\statecolor{Environment Dynamics}:}
+\vspace{-3mm}
+\begin{itemize}
+    \item The target moves with a constant velocity, with its direction of movement following different patterns. These patterns are:
+    \begin{itemize}
+        \item a linear path
+        \item a sine wave shaped path
+        \item ``running away'' from the robot, i.e., in the direction of the visual axis
+        \item ``chasing'' the robot
+    \end{itemize}
+\end{itemize}
+\textbf{\sensorcolor{Sensory Disturbances}:}
+\vspace{-3mm}
+\begin{itemize}
+    \item We introduce two different sensory disturbances:
+    \begin{itemize}
+        \item Sensor failure for some time range
+        \item Non-zero mean Gaussian noise
+    \end{itemize}
+\end{itemize}
+\textbf{\actioncolor{Motor Disturbance}:}
+\vspace{-3mm}
+\begin{itemize}
+    \item The robot is affected by ``wind'', which we model as a constant acceleration affecting the drone's velocity.
+\end{itemize}
+
+\subsubsection{Model}
+The robot perceives and acts by utilizing the simple AICON configuration previously presented in \subsecref{subsec:method:smrs:specific}. Additionally, we utilize the \emph{Task Regularity Controller} (TRC) presented in \secref{sec:methods:baseline} as a second method of behavior generation, providing a comparable baseline to our model.
+
+Model parameters, such as the gains of goal funcion and gradient update, or the noise of forward and measurement model's of AICON's estimators, have been hand-tuned, but not optimized using specific methods or algorithms.
+
+% -----------------------------------------------------------
+\subsection{Metrics and Evaluation}\label{subsec:exp:setup:eval}
+
+We want to evaluate the robot's behavior, such that we can compare its performance under different model configurations. We measure the following different quantities:
+\begin{enumerate}
+    \item \makebox[10em][l]{\textbf{Task error:}} 
+    \begin{minipage}[t]{\dimexpr\linewidth-10em}
+        the offset from the desired target distance
+    \end{minipage}
+    \item \makebox[10em][l]{\textbf{Estimation error:}} 
+    \begin{minipage}[t]{\dimexpr\linewidth-10em}
+        the difference between estimated and true target distance
+    \end{minipage}
+    \item \makebox[10em][l]{\textbf{Belief uncertainty:}} 
+    \begin{minipage}[t]{\dimexpr\linewidth-10em}
+        the distance estimate's uncertainty
+    \end{minipage}
+    \item \makebox[10em][l]{\textbf{Collisions:}} 
+    \begin{minipage}[t]{\dimexpr\linewidth-10em}
+        collisions of the robot with the target
+    \end{minipage}
+\end{enumerate}
+
+In the first experiment, we additionally compare correlations of our model's and the baseline's control outputs with estimated state properties relating to the encoded SMRs. For each model and disturbance configuration we compare, we record 100 runs with seeded initializations of target position and motion direction, and compare average results.
+
+% =========================================================================================================
+\section{Baseline Comparison: AICON Generates Context-Reactive SMR Based Behavior}\label{sec:exp:context}
+
+We identified AICON as a promising model of leveraging SMRs, because of how it is able to compose behavior from encoded regularities, and adapt it to efficiently leverage them in the current context. To evaluate how this ability allows efficient integration of SMRs, we compare our model to a more na\"ive control approach for SMR-guided behavior: Our first experiment compares the performance of AICON-generated behavior with that of the \emph{Task Regularity Controller} (TRC) across different target motion configurations. Both behavior generation models utilize the same AICON configuration with SMRs triangulation and divergence for perception.
+
+\ffigref{fig:exp1} displays the task error, estimation error and estimation uncertainty of both behavior generation approaches. A boxplot shows accumulated means and standard deviations of these metrics across all different target motion patterns. An additional lineplot displays the two control methods' performance for the stationary, and an exemplary moving target configuration. Collisions of robot and target are not plotted, because they did not occur in any run.
+
+Whereas, for the case of a stationary target, the performance of AICON and TRC controller is similar across all metrics, AICON significantly outperforms the TRC controller in terms of task error and estimation error when the target moves. Both mean performance and variance of AICON's behavior remain significantly lower for all target motion patterns. On average, AICON's task error increases by $72\%$ for a mobile target as compared to a stationary one, whereas that of TRC increases by $594\%$. The TRC controller does maintain a similarly low estimation uncertainty as AICON-controlled behavior for all movement patterns but the fleeing target. It thus retains a high certainty over its estimate, despite it being imprecise.
+
+\ffigref{fig:exp1_gradient} provides an insight into uncertainty-related control outputs of TRC and AICON components (i.e. movement towards the target for leveraging divergence, and laterally for triangulation) for one example instance of chasing a mobile target, respectively. The TRC's controls are applied proportionally to the target distance uncertainty, leading to smooth control, but no effective perception. Contrary to this, AICON's behavior shows oscillations in goal loss and control gradients, but keeps the uncertainty from diverging.
+
+This also reflects in \tableref{tab:grad_correlation}, which lists correlations of control components with estimation uncertainties of the target state, calculated over the same run displayed in \figref{fig:exp1_gradient}. Whereas the correlations of both SMR components in the TRC's control are equal for each target state property, they vary for AICON's behavior. This can be explained by AICON's SMRs relating differently to these individual properties: For instance, triangulation requires accounting for the target's velocity orthogonally to the visual axis. However, for the divergence SMR, this motion component is irrelevant, it requires knowledge of the target's axial velocity instead.
+
+% -----------------------------------------------------------
+\subsection{Interpretation of Results}\label{sec:exp1_interpretation}
+
+The results demonstrate AICON's efficient manner of leveraging SMRs through active behavioral adaptation. It accounts for the dynamic influences of the SMRs' interrelated quantities, such as, for example, how uncertainty in the target's velocity estimate propagates to uncertainty in its SMR-based distance inference. As opposed to the TRC, which utilizes a static dependency between the distance estimate's uncertainty and regularity-based actions, AICON is able to adapt to environmental variations.
+
+When the target moves, our model exhibits oscillations, as seen in \figref{fig:exp1_gradient}. They emerge from AICON's utilization of the divergence SMR to infer the target's distance from its visual angle, moving forward and backward around the desired distance to maintain a good estimate. It does so because, when the target moves, triangulation is uncertain without a good estimate of the target's motion. This motion, again, can be assessed through the divergence SMR, which altogether creates a codependence between the two regularities.
+
+We deduce that, as a result of AICON's continuous behavioral adaptation to SMR's context, harmonic patterns can emerge in AICON's behavior. Although these patterns serve to balance goal- and different perception-directed actions, and thus have a positive effect, they must also be assessed and controlled. Otherwise, high amplitudes or frequencies may cause the system to exhibit jerky behavior or uncontrolled actions.
+
+The next section will investigate how the robustness of AICON-generated behavior is affected by SMRs.
+
+\begin{figure}[t]
+    \centering
+    \vspace{-3.5mm}
+    \begin{subfigure}[t]{.9\textwidth}
+        \centering
+        \textbf{Task Error}\\[.5em]
+        \includegraphics[width=.49\textwidth, trim=0 0 0 .7cm, clip]{Images/5/exp_1/box_task_error}
+        \includegraphics[width=.49\textwidth, trim=0 0 0 .7cm, clip]{Images/5/exp_1/time_task_error}
+        \caption[]{}
+        \end{subfigure}
+
+        \vspace{.5em}
+        \begin{subfigure}[t]{.9\textwidth}
+        \centering
+        \textbf{Estimation Error}\\[.5em]
+        \includegraphics[width=.49\textwidth, trim=0 0 0 0.7cm, clip]{Images/5/exp_1/box_estimation_error}
+        \includegraphics[width=.49\textwidth, trim=0 0 0 0.7cm, clip]{Images/5/exp_1/time_estimation_error}
+        \caption[]{}
+        \end{subfigure}
+
+        \vspace{.5em}
+        \begin{subfigure}[t]{.9\textwidth}
+        \centering
+        \textbf{Estimation Uncertainty}\\[.5em]
+        \includegraphics[width=.49\textwidth, trim=0 0 0 0.7cm, clip]{Images/5/exp_1/box_estimation_uctty}
+        \includegraphics[width=.49\textwidth, trim=0 0 0 0.7cm, clip]{Images/5/exp_1/time_estimation_uctty}
+        \caption[]{}
+    \end{subfigure}
+    \caption[AICON Consistently Performs Well by Adapting SMR-Guided Behavior to Environment Dynamics]{AICON consistently performs well by adapting SMR-guided behavior to environment dynamics: Metric means and standard deviations over runs are shown for different target motion patterns in the left column. In the left column, metrics are displayed over time, and all non-stationary target configurations are summerized for simplicity. Whereas both AICON and the TRC achieve good performance for a stationary target, the TRC exhibits high distance offsets (a) and estimation errors (b) when the target moves. Although AICON's estimation uncertainty (c) increases when exposed to dynamics, the estimate's accuracy remains significantly lower than that of the TRC.}\label{fig:exp1}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/5/exp_1/gradient_trc_sine}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Images/5/exp_1/gradient_aicon_sine}
+    \end{subfigure}
+    \caption[AICON's SMR-Based Control Follows Harmonic Patterns Due to Interdependent Regularities]{AICON's SMR-based control follows harmonic patterns due to interdependent regularities: SMR-based control components (i.e. the output of the regularity controller of the TRC (\equref{eq:rc}) and the gradients of the goal function's uncertainty component for AICON (\equref{eq:goal_func})) are depicted over time for a moving target. The outputs of the TRC are proportional to the distance estimate's uncertainty and create a smooth pattern, yet uncertainty grows over time. AICON's control components and estimation uncertainty exhibit oscillations, but keep estimation uncertainty approximately constant.}\label{fig:exp1_gradient}
+
+    \vspace{1em}
+    \begin{tabular}{l|ccccc}
+        \toprule
+        & $\sigma^{v^{\text{ax.}}_{target}}_t$ & $\sigma^{v^{\text{orth.}}_{\text{target}}}_t$ & $\sigma^r_t$ & $\sigma^d_t$ & $u^{\text{orth.}}$ \\
+        \midrule
+        \textbf{AICON} & & & & & \\
+        \quad $u^{\text{ax.}}$   & -0.47 & 0.08 & -0.42 & -0.46 & -0.56 \\
+        \quad $u^{\text{orth.}}$ & 0.56 & 0.24 & 0.52 & 0.51 & - \\
+        \midrule
+        \textbf{TRC} & & & & & \\
+        \quad $u^{\text{ax.}}$   & -0.50 & 0.32 & -0.96 & -1.00 & 1.00 \\
+        \quad $u^{\text{orth.}}$ & -0.50 & 0.32 & -0.96 & -1.00 & - \\
+        \bottomrule
+    \end{tabular}
+    \captionof{table}[AICON's Control Components Correlate with Different Quatities Related to Respective SMRs]{AICON's control components correlate with different quatities related to respective SMRs: Certain actions relate to certain SMRs --- for divergence, the agent must move along the visual axis with the target, for triangulation orthogonally. Furthermore, SMRs relate to different quantities, for instance triangulation requires knowledge of the target's orthogonal motion component. Resultingly, AICON's control components slightly correlate with different properties that they are related with through the encoded SMRs. The TRC, however, creates a static link between action and the distance estimate's uncertainty.}
+    \label{tab:grad_correlation}
+\end{figure}
+
+% =========================================================================================================
+\section{Ablation Study: SMRs Role in Robustness to Sensorimotor Disturbances}\label{sec:exp:robustness}
+
+Regularities arguably are the key to behavioral robustness~\cite{li_biologically_2024}, and SMRs can accordingly handle sensorimotor distubances. In this section, we conduct experiments investigating the role of SMRs for behavioral robustness. We no longer use the TRC, but only AICON, to generate behavior. Concretely, we conduct an ablation study to assess individual SMRs' contributions to behavioral robustness in AICON. While introducing sensory and motor disturbances, we compare four model configurations, equipped with either
+\begin{itemize}
+    \item \textbf{both} triangulation and divergence,
+    \item \textbf{only} triangulation,
+    \item \textbf{only} divergence,
+    \item and \textbf{no SMRs}.
+\end{itemize}
+
+As the model equipped with no SMRs does not have any means to infer the target's distance, we our AICON model with a distance sensor. This sensor is also active for the configurations that do utilize SMRs. In the following subsection, we expose it to sensory disturbances.
+
+% -----------------------------------------------------------
+\subsection{Sensory Disturbances}
+We let the agent perform its usual task with both stationary and mobile targets. In one scenario, we disrupt distance sensor measurements for a duration of 5 seconds in simulation. In another, we simulate a calibration error, making the distance sensor measure a mean distance which is 20\% too large.
+
+\subsubsection{Distance Sensor Failure}
+When the distance sensor suddenly fails, SMRs provide the means to continue infering the distance and maintain better performance. However, when only the triangulation, but not the divergence SMR is active, behavior for mobile targets performs even worse than without any SMRs. This can be explained by the fact that knowledge of the target's motion is required for triangulation (\equref{eq:triang_meth}). Without using divergence for target motion inference, the robot's triangulation can only infer how target motion and distance are related, but not quantify them accurately because of a lack of additional information.  
+
+\ffigref{fig:exp2_distfail} displays our performance metrics for temporary distance sensor failure. Other than triangulation, the divergence SMR provides a clear advantage for continuing to accurately perceive a mobile target when the distance sensor fails. and a similar amount of collisions as the model without SMRs.
+
+For stationary targets, and for the target motion patterns of fleeing or chasing the robot, all SMR configurations perform similarly. For these motions, the target's estimated motion parameters --- velocities relative to the robot-target visual axis --- remain constant, as the target adapts to the robot, thus allowing the agent to maintain an accurate estimate even under a lack of measurements. The bad performance of the triangulation SMR can be explained by the regularity's interdependence of target distance \emph{and} motion inference. Without divergence as an additional source of information, the SMR cannot differentiate between the influences of both estimated properties. However, This only concerns the absolute error: The triangulation-supported agent strongly deviates from the desired distance, but alternates between staying too far and coming too close to the target. This, however, also causes it to collide at times (\figref{fig:collisions}).
+
+\begin{figure}[t]
+    \centering
+    \vspace{-3.5mm}
+    \begin{subfigure}[t]{.9\textwidth}
+        \centering
+        \textbf{Task Error}\\[.5em]
+        \includegraphics[width=.49\textwidth, trim=0 0 0 .7cm, clip]{Images/5/exp_2/sensor_failure/box_task}
+        \includegraphics[width=.49\textwidth, trim=0 0 0 .7cm, clip]{Images/5/exp_2/sensor_failure/time_task}
+        \caption[]{}
+        \end{subfigure}
+
+        \vspace{.5em}
+        \begin{subfigure}[t]{.9\textwidth}
+        \centering
+        \textbf{Estimation Error}\\[.5em]
+        \includegraphics[width=.49\textwidth, trim=0 0 0 0.7cm, clip]{Images/5/exp_2/sensor_failure/box_estimation}
+        \includegraphics[width=.49\textwidth, trim=0 0 0 0.7cm, clip]{Images/5/exp_2/sensor_failure/time_estimation}
+        \caption[]{}
+        \end{subfigure}
+
+        \vspace{.5em}
+        \begin{subfigure}[t]{.9\textwidth}
+        \centering
+        \textbf{Estimation Uncertainty}\\[.5em]
+        \includegraphics[width=.49\textwidth, trim=0 0 0 0.7cm, clip]{Images/5/exp_2/sensor_failure/box_uctty}
+        \includegraphics[width=.49\textwidth, trim=0 0 0 0.7cm, clip]{Images/5/exp_2/sensor_failure/time_uctty}
+        \caption[]{}
+    \end{subfigure}
+    \caption[Visual Divergence Effectively Compensates for Distance Sensor Failure Through Inference]{Visual divergence effectively compensates for distance sensor failure through inference: When the robot's distance sensor fails while following a moving target, it can maintain good task performance (a) and accurate estimation (b) when equipped with the divergence SMR. The triangulation SMR reduces estimation uncertainty (c), however worsens performance as it generates a high estimation error.}\label{fig:exp2_distfail}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=.5\textwidth]{Images/5/exp_2/sensor_failure/collisions}
+    \caption[When Losing Distance Measurements, SMR-Supported Behavior Prevents Collision With the Target]{When losing distance measurements, SMR-supported behavior prevents collision with the target: When the robot is equipped with divergence, it is able to perceive the target coming closer without relying on distance measurements, and thus prevent collision.}\label{fig:collisions}
+    \vspace{-5mm}
+\end{figure}
+
+\subsubsection{Distance Sensor Measurement Offset}
+By introducing non-0-mean noise on the distance measurements, we simulate a sensor miscalibration. In \figref{fig:exp2_non0mean_box}, we show the respective task errors for stationary and moving targets. Here, SMRs result in lower errors, due to providing sources of distance information next to the faulty measurement.
+
+The effect of divergence is much smaller than that of triangulation in the stationary case. This suggests that triangulation provides distance inference with a much higher certainty when the target motion estimate does not introduce uncertainty into the SMR. However, in the mobile target case, both SMRs provide a smaller, but similar advantage, reducing error variance further when both are used.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=.5\textwidth]{Images/5/exp_2/non0mean_box}
+    \caption[SMRs Reduce the Negative Influence of Sensor Miscalibrations]{SMRs reduce the negative influence of sensor miscalibrations: When the distance sensor deliver's measurements with an offset, SMRs reduce the resulting estimation error. Especially for stationary target's triangulation stringly decreases the task error. When the target moves, the additional uncertainty of environment dynamics reduces the reliability of the SMR's inference, which is why the benefit becomes smaller.}\label{fig:exp2_non0mean_box}
+    \vspace{-5mm}
+\end{figure}
+
+% -----------------------------------------------------------
+\subsection{Motor Disturbances}
+
+As a motor disturbance, we let the drone agent be constantly accelerated in one direction by ``wind'', affecting its motion additionally to its own control outputs. \ffigref{fig:exp2_wind_box} displays task performance under wind for both stationary and moving targets. Whereas task errors are 9.9\% lower for models with the divergence SMR in the static case triangulation decreases performance for this motor disturbance. When the target additionally moves, task errors are higher by at least 70\% for all SMR-equipped model configurations as compared to the case with only a distance sensor. This is due to due to the estimation errors of the SMRs caused by the misestimate of the robot's own velocity.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=.5\textwidth]{Images/5/exp_2/wind_box}
+    \caption[SMRs Worsen Performance When Their Motor Component is Disturbed]{SMRs worsen performance when their motor component is disturbed: When wind makes the drone robot's motion deviate from it's belief, SMRs cause behavior to be worse. This is because their inference of the target's distance is negatively affected, causing estimation errors.}\label{fig:exp2_wind_box}
+    \vspace{-5mm}
+\end{figure}
+
+% -----------------------------------------------------------
+\subsection{Interpretation of Results}\label{sec:exp1_interpretation}
+
+Our ablation study demonstrates that SMRs can alleviate the negative impact of different sensory disturbances, but struggle with motor disturbances. When the target moves, introducing environment dynamics which represent an additional source of uncertainty in the estimated state components of the SMRs, their capability of reducing errors is weakened. In some cases, like triangulation of a moving target withoug distance measurements (\figref{fig:exp2_distfail}) or motor disturbances, this can even lead to worse behavior due to emerging estimation errors (\figref{fig:exp2_wind_box}).
+
+This can be explained by the link of state, sensory and motor component created by an SMR: Disturbances affecting either of these components can be compensated by the intercomponent information exchange. However, their influence can also propagate and negatively affect other components, which becomes an increasing problem if multiple components are affected by disturbances at the same time.
+
+Related work on interconnected state estimation has shown the benefits of an increased number of interconnections for increasing the robustness of estimation~\cite{m-m_cross-modal_2017}. That is why we believe that the negative effects of the propagatiion of disturbances through single interconnections can possibly be counteracted when estimators are interconnected with multiple related sources of information. By embedding SMRs into an AICON network with many active interconnections among recursive estimators, the impact of individual disturbance sources would be compensated. 

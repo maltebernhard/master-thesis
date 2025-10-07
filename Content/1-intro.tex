@@ -1,0 +1,41 @@
+\chapter{Introduction}\label{cha:intro}
+
+In the interaction of agents with their environment, there are ``\elide~\textit{rules governing the sensory changes produced by various motor actions}~\elide''~\cite{oregan_sensorimotor_2001}. Leveraging these \emph{sensorimotor regularities} allows robots to increase perceptual information by purposefully performing actions to shape sensory input. However, integrating such regularities into a behavior is challenging --- their utility varies nonlinearly, as it is influenced by task and environment dynamics. Fully exploiting them thus requires reactive adaptation to these influences. In this thesis, we address this challenge by encoding sensorimotor regularities into a behavior generation model with the ability to reflect dynamic interdependencies between regularities and their context.
+
+\subsubsection{Regularities Govern Interaction}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{motion_parallax}
+    \caption[Visual Parallax Results from an Observer's Motion and a Perceived Object's Distance]{Visual parallax results from an observer's motion and a perceived object's distance: When the camera \actioncolor{moves sideways}, the \sensorcolor{shift of objects in its image plane} relates to their \statecolor{distance}.}\label{fig:motion_parallax}
+    \vspace{-5mm}
+\end{figure}
+The physical world is subject to the laws of nature. They allow us to predict changes in our environment --- if I throw something up, I can be very certain it will come back down, and I can estimate with at least some certainty where. These laws create repeatable patterns in our interactions with the environment, which we call \emph{regularities}. This also applies to the sensory consequences of actions: Objects appear in our field of vision according to geometric projections of their position (\figref{fig:motion_parallax}), and haptic experiences result from properties such as material hardness or surface structure. The other way around, these relationships allow humans to infer the real state of the world from their sensory input. Essentially, this subtype of regularities, which we call \emph{SensoriMotor Regularities} (SMRs), represent interdependent relationships between three components:
+\begin{enumerate}
+    \item the environment's \textbf{\statecolor{state}}\footnote{We will use the same colors throughout this thesis to highlight these components.\label{colornote}} of the environment.
+    \item an agent's \textbf{\actioncolor{motor action}}\footref{colornote}.
+    \item an agent's \textbf{\sensorcolor{sensory experience}}\footref{colornote}.
+\end{enumerate}
+The relationship between them can be utilized in all directions: We can infer a state from an action and its sensory consequence, or an action from our sensory experience and knowledge of the state. More so, we can also predict sensory experiences and choose actions to reveal or increase desirable sensory information~\cite{bohg_interactive_2017}. This multidirectional inference and interactive perception capability make behavior utilizing SMRs more robust to disturbances: When any of the connected properties is subject to uncertainty, the agent is able to counteract it by integrating information from the other components or acting to enrich sensor input.
+
+\subsubsection{Regularities Depend on Context}
+Applying SMRs to artificial behavior proves challenging, because of the interdependent nature of the relationships they represent. We cannot simply leverage one of their three components without considering the \emph{context}, consisting of all connected quantities, which are subject to disturbances and uncertainty. This creates a twofold challenge.
+
+Firstly, to integrate SMRs into behavior, we need to both leverage their perceptual capabilities for improving state estimates \emph{and} inform action selection to generate perceptually useful actions. This requires models to tightly couple perception and action generation, as opposed to the traditional sense-think-act paradigm of computational behavior architectures~\cite{siegel_sense-think-act_2003}.
+
+Secondly, we need to account for the continuously varying influences on a regularity's inference capabilities, which reduce its reliability: State components are subject to nonlinear environment dynamics, and disturbances to sensors and actuators altogether introduce uncertainty into the relationship. To effectively integrate SMRs, behavior models need to capture these dependencies and account for their variations through continuous adjustment of each regularity's influence on general behavior.
+
+This thesis addresses this challenge by leveraging a behavior generation framework which holistically reflects current regularity utilities and reactively adapts its composition of behavior.
+
+\subsubsection{Dynamic Behavior Composition from Regularities in AICON} 
+Active InterCONnect (AICON) is a framework for behavior generation, which links state estimation and action generation in a way that dynamically integrates encoded regularities~\cite{m-m_omip_2022,mengers_no_2025}. It generates behavior based on the state change predicted from an action in a network of recursive estimators, which inform one another through active interconnections. A regularity that is encoded into the forward model of an estimator, or the information exchange models of an interconnection, accordingly influences that prediction. An action is then generated by optimizing a candidate action through a gradient descent step over a task-specific loss function.
+
+This mechanism has been shown to compose behavior from different regularities and reactively adjust the composition due to its inherent reflection of their context-dependent utility~\cite{li_biologically_2024}. Resultingly, AICON increases behavioral robustness to various disturbances, with interactive perception~\cite{bohg_interactive_2017} emerging in its behavior~\cite{m-m_omip_2022,mengers_no_2025}. 
+
+\subsubsection{Efficiently Leveraging SMRs in AICON}
+
+Because AICON's way of modeling interrelations between different components as active interconnections can be utilized to reflect the interaction structure represented by SMRs, we identify it as a promising solution to their integration into behavior. More so, its proven ability to dynamically adapt the exchange of information through these interconnections makes it possible to account for the dynamic variations in SMR utility, allowing to utilize them efficiently.
+
+In this thesis, we develop a model to encode SMRs into AICON as active interconnections, such that they are represented in distinct model components which can be modularly added to the overall network. Thus, interactive perception capabilities can easily be introduced and combined to support goal-directed behavior.
+
+We evaluate this approach in a simulated environment, where a drone robot has to follow a target at a certain distance, utilizing simple, geometric vision-based SMRs to infer its distance. In this scenario, we demonstrate AICON's ability to integrate SMRs into a composed behavior and increase its robustness to various disturbances through efficient behavioral adaptation to the current context. Our model clearly outperforms a baseline controller, which represents a more static way of leveraging SMR-based action, when environmental dynamics are introduced, making AICON's advantage in using SMRs for perception and action apparent. An ablation study highlights the contributions of SMRs in terms of robustness to sensorymotor disturbances, but also shows how they lose stability when affected by too many sources of uncertainty. Altogether, our results indicate AICON to be a promising solution for the integrations of SMRs, providing a lot of potential for future research.

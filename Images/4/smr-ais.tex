@@ -1,0 +1,46 @@
+\begin{tikzpicture}[scale=1.0]
+    % estimators
+    \node[draw, re] (x1) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=blue!10, minimum width=1.6cm, minimum height=0.6cm] (xa) at (0,0.35) {$\vect{x}^{(1)}$};
+            \node[draw, rounded corners, fill=blue!10, minimum width=1.6cm, minimum height=0.6cm] (xb) at (0,-0.35) {$\mat{\Sigma}^{(1)}$};
+        \end{tikzpicture}
+    };
+    \node[draw, re] (a) at ($(x1)+(3.0,0.0)$) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=red!10, minimum width=1.6cm, minimum height=0.6cm] (aa) at (0,0.35) {$\vect{a}$};
+            \node[draw, rounded corners, fill=red!10, minimum width=1.6cm, minimum height=0.6cm] (ab) at (0,-0.35) {$\mat{\Sigma}^{(\vect{a})}$};      
+        \end{tikzpicture}
+    };
+    \node[draw, re] (x2) at ($(a)+(3.0,0.0)$) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=blue!10, minimum width=1.6cm, minimum height=0.6cm] (xa) at (0,0.35) {$\vect{x}^{(2)}$};
+            \node[draw, rounded corners, fill=blue!10, minimum width=1.6cm, minimum height=0.6cm] (xb) at (0,-0.35) {$\mat{\Sigma}^{(2)}$};
+        \end{tikzpicture}
+    };
+
+    % measurements
+    \node[draw, rounded corners, fill=green!10, minimum width=1.6cm, align=center] (z1) at ($(x1)!0.5!(a) - (0.0, 2.0)$) {$\vect{z}^{(1)}$};
+    \node[draw, rounded corners, fill=green!10, minimum width=1.6cm, align=center] (z2) at ($(x2)!0.5!(a) - (0.0, 2.0)$) {$\vect{z}^{(2)}$};
+
+    % active interconnections
+    \node[draw, circle, thick, fill=white] (ai1) at ($(z1) + (0.0, 1.0)$) {$f_1$};
+    \node[draw, circle, thick, fill=white] (ai2) at ($(z2) + (0.0, 1.0)$) {$f_2$};
+
+    % connections
+    \draw[thick] (x1) -- (ai1);
+    \draw[thick] (a) -- (ai1);
+    \draw[thick] (x2) -- (ai2);
+    \draw[thick] (a) -- (ai2);
+    \draw[thick] (z1) -- (ai1);
+    \draw[thick] (z2) -- (ai2);
+
+    % fading lines
+    \foreach \i in {0,1,...,19} {
+        \draw[thick, opacity=1-\i*0.05] ($(x1.north)+(0,\i*0.03)$) -- ++ (0, 0.03);
+        \draw[thick, opacity=1-\i*0.05] ($(x2.north)+(0,\i*0.03)$) -- ++ (0, 0.03);
+        \draw[thick, opacity=1-\i*0.05] ($(a.north)+(0,\i*0.03)$) -- ++ (0, 0.03);
+        \draw[thick, opacity=1-\i*0.05] ($(x1.west)+(-\i*0.03,0)$) -- ++ (-0.03, 0);
+        \draw[thick, opacity=1-\i*0.05] ($(x2.east)+(\i*0.03,0)$) -- ++ (0.03, 0);
+    }
+\end{tikzpicture}

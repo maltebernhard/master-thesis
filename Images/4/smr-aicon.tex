@@ -1,0 +1,59 @@
+\begin{tikzpicture}[scale=1.0]
+    % estimators
+    \node[draw, re] (a) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=red!10, minimum width=1.6cm, minimum height=0.8cm] (aa) at (0,0.5) {$\left[
+                v^{R}_t,
+                \alpha^{R}_t\right]$
+            };
+            \node[draw, rounded corners, fill=red!10, minimum width=1.6cm, minimum height=0.8cm] (ab) at (0,-0.5) {$\mat{\Sigma}^{R}_t$};
+        \end{tikzpicture}
+    };
+    \node[draw, re] (g) at ($(a)+(0.0,3.0)$) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=blue!10, minimum width=1.6cm, minimum height=0.8cm] (ga) at (0,0.47) {$\left[
+                d_t,
+                \varphi_t,
+                v^{T}_t,
+                \alpha^{T}_t,
+                r
+            \right]$};
+            \node[draw, rounded corners, fill=blue!10, minimum width=1.6cm, minimum height=0.8cm] (gb) at (0,-0.47) {$\mat{\Sigma}^{T}_t$};
+        \end{tikzpicture}
+    };
+
+    % active interconnections
+    \node[draw, circle, thick, fill=white] (t) at ($(a)!0.5!(g) + (-3.0, 0.5)$) {$f_T$};
+    \node[draw, circle, thick, fill=white] (d) at ($(t) + (0,-1.25)$) {$f_D$};
+
+    % measurements
+    \node[draw, rounded corners, fill=green!10, minimum width=1.6cm, minimum height=0.7cm, align=center] (phi) at       ($(g) + (-5,1.5)$) {$\varphi_t$};
+    \node[draw, rounded corners, fill=green!10, minimum width=1.6cm, minimum height=0.7cm, align=center] (theta) at     ($(phi)+(0,-1.25)$) {$\theta_t$};
+    \node[draw, rounded corners, fill=green!10, minimum width=1.6cm, minimum height=0.7cm, align=center] (phi_dot) at   ($(phi)+(0,-2.5)$) {$\dot{\varphi}_t$};
+    \node[draw, rounded corners, fill=green!10, minimum width=1.6cm, minimum height=0.7cm, align=center] (theta_dot) at ($(phi)+(0,-3.75)$) {$\dot{\theta}_t$};
+
+    \node[draw, rounded corners, fill=red!10, minimum width=1.6cm, minimum height=0.7cm, align=center] (act) at  ($(phi)+(0,-5)$) {$\vect{a}_t$};
+
+    \draw[thick] (act) -- (a);
+
+    \draw[thick] (phi) -- (g);
+    \draw[thick] (theta) -- (g);
+
+    \draw[thick] (phi_dot) -- (t);
+    \draw[thick] (g) -- (t);
+    %\draw[thick] (a) -- (t);
+    \path[name path=smrline1] (a) -- (t);
+    
+    \draw[thick] (theta_dot) -- (d);
+    \path[thick, name path = smrline2] (d) -- (g);
+    \draw[thick] (a) -- (d);
+
+    \path[name intersections={of=smrline1 and smrline2, by=inter}];
+    \draw[thick, connect=(t) to (a) over (inter) by 5pt];
+    \draw[thick] (g) -- (d);
+
+    % goal
+    \node[draw, ellipse, fill=white] (goal) at ($(g)+(0,2.0)$) {$\text{Goal }g\left(d_t, \sigma_{d,t}\right)$};
+    \draw[thick] (g) -- (goal);
+
+\end{tikzpicture}

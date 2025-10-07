@@ -1,0 +1,292 @@
+\chapter{Background}\label{cha:bg}
+
+In this thesis, we explore a method of effectively integrating sensorimotor regularities (SMRs) into artificial behavior. We first address structure in agent-environment-interaction in \secref{sec:bg:struc}: After explaining the concept of regularities in agent-environment interaction in \subsecref{subsec:bg:struc:reg}, we introduce sensorimotor contingency theory, which serves as a theoretical foundation to SMRs, in \subsecref{subsec:bg:struc:smct}. Finally, we give a formal definition of SMRs in \subsecref{subsec:bg:struc:smrs}, providing a basis for developing computational application approaches. 
+
+Our method integrates SMRs into robotic behavior utilizing the \emph{Active InterCONnect} (AICON) framework~\cite{m-m_omip_2022, mengers_no_2025}, which generates behavior by optimizing actions with respect to predictions about their effect. To achieve this, it combines capabilities of
+\begin{enumerate}
+    \item \textbf{estimation and prediction:} We utilize interconnected recursive state estimators to model action and state, which we explain in \secref{sec:bg:re}.
+    \item \textbf{behavior generation:} Actions are optimized using gradient descent over the forward model's predictions. We provide the theoretical background to potential- and gradient-based behavior generation in~\secref{sec:bg:pbc}.
+\end{enumerate}
+
+%============================================================================
+\section{Structure in Interaction}\label{sec:bg:struc}
+
+The real world is full of uncertainty, due to the complex dynamics and interactions of everything in it. We can only ever partially observe our immediate environment, and predict future states of it with a decreasing amount of certainty over time. However, these dynamics and interactions follow the laws of physics, and it is these rules which allow us to interpret our sensing and make predictions to any extent at all. 
+In a behavioral context, these laws create deterministic relationships in an agent's interaction with its environment. Learning to interpret these relationships is the basis of perceptual and predictive capabilities. For instance, if we intend to catch a ball, its flight curve is a subject to kinematic laws, and our experience allows us to predict where it will land. In more complex tasks, the components of these interactions form a larger context that needs to be considered.
+
+\vspace{-.5em}
+\zitat{Human beings, viewed as behaving systems, are quite simple. The apparent complexity of our behavior over time is largely a reflection of the complexity of the environment in which we find ourselves.}{Herbert A. Simon, \cite{simon_sciences_1996}}
+
+To structure these complex interactions of agent and environment, we can break them down into distinct \emph{regularities}. We first explain such regularities and their implications for artificial behavior in \subsecref{subsec:bg:struc:reg}, before identifying SMRs as a subtype of them in \subsecref{subsec:bg:struc:smrs}.
+
+% ----------------------------------------
+\subsection{Regularities}\label{subsec:bg:struc:reg}
+
+\citeauthor{li_biologically_2024} define a regularity as ``\elide~\textit{a reproducible and predictable relationship between the robot's embodiment, features of the environment, and the behavioral consequences of their interactions}''~\cite{li_biologically_2024}, which captures environment properties that are relevant to the robot.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=.9\textwidth]{agent_environment_interaction_loop.png}
+    \caption[Behavior Integrates Sensing and Acting on the Basis of Regularities]{Behavior integrates sensing and acting on the basis of regularities: Agent-environment interaction can be represented as a loop of action and sensing. Laws of physics determine the effect of actions on the environment, its development over time, and the resulting sensory experience. The robot's behavior integrates perception and action on the basis of regularities, which represent the physical relationships relevant to the interaction.}\label{fig:aei}
+    \vspace{-5mm}
+\end{figure}
+
+We break down this definition to interpret it (\figref{fig:aei}): The interactions of a robot's embodiment and features of the environment can involve action, sensing, or both. Physics determine both the effect of actions on the environment, as well as its effect on an agent's sensing. Analogously, the behavioral consequences can involve perception, actuation, or both. Here, regularities describing the specific influences of physics on acting and sensing with the robot's embodiment, are incorporated as priors to shape behavior.
+
+A regularity relates the environment state to either sensing, action, neither or both. Take the simple example of gravity: Gravity has a predictable, \emph{regular} influence on objects in the environment. If the robot knows about the state of a ball in the air, it can predict how it will fall to the ground, without requiring action or sensing. In terms of actuation, we can define a regularity relating a robot arm's embodiment (configuration and link masses) to joint torques caused by gravitational forces, enabling the robot to compensate them in its control. When the same robot arm is holding an object, a sensory regularity can determine its mass from the additional torque exerted on the robot's joints. 
+
+According to~\citeauthor{li_biologically_2024}~\cite{li_biologically_2024}, regularities represent lower-dimensional manifolds in an agent's state estimation, action and sensor space. Utilizing them essentially means for action to be applied along these manifolds --- if sensor inputs are consistent with it, this indicates the agent's state estimate to be consistent with the real environment itself. If sensor inputs deviate from the manifold, this indicates a disturbance, and the necessity to ``refit'' the manifold by adjusting state estimates and actions accordingly. This link allows to integrate information from action \emph{and} sensing into estimation and adjust behavior to react to deviations. \citeauthor{li_biologically_2024} thus conclude regularities to be ``\textit{the foundation of robustness in robotic systems}''.
+
+We call the subtype of regularities which relate to both a robot's action and its sensory experience \emph{sensorimotor regularities}. They can also be described in the context of sensorimotor contingency theory, which we outline in the next subsection.
+
+% ----------------------------------------------------------------
+\subsection{Sensorimotor Contingency Theory}\label{subsec:bg:struc:smct}
+The term ``\textit{Sensorimotor Contingencies}'' (SMCs) was first defined in \citeyear{oregan_sensorimotor_2001}, the context of cognitive science. \citeauthor{oregan_sensorimotor_2001}~\cite{oregan_sensorimotor_2001} describe them as ``\textit{the rules governing the sensory changes produced by various motor actions}'', and argue them to be the foundation of visual consciousness. Sensorimotor contingency theory explains perceptual capabilities to be based on practical knowledge of how sensory input varies with movement and context. Accordingly, perception is a process of informed engagement with the world, rather than the maintaining detailled internal representations of it. This concept is not limited to vision, but includes sensing capabilities from all modalities.
+
+This example aligns with \citeauthor{gibson_ecological_1979}'s ecological approach to perception~\cite{gibson_ecological_1979}. Traditional approaches to explaining perception tended to differentiate between the processes of sensing and inference, i.e. internally representing properties such as distance, size or velocity, which are not sensed directly. \citeauthor{gibson_ecological_1979} argues that there exist ecological laws relating an organism to its environment, and that these laws entertwine sensing and inference inseparably.
+
+%\question{Do these examples make sense here in the background? Should I move them? Leave them out? Only use the first?}
+Let us consider an example in terms of SMCs, specifically the inference of distance information from motion parallax: Imagine sitting in a train driving past a forest. In relation with the train's velocity, trees that are closer to you will move faster in your field of vision than ones that are further away, allowing you to estimate their individual distances (\figref{fig:motion_parallax}). At the same time, this visual experience allows you to infer the train's velocity. There is a codependence --- the SMC may tell you how velocity and distance correlate in your sensory experience, but they could vary together indefinitely, making it impossible to derive a certain estimate from sensing alone. And yet, our perception is stable, because we holistically integrate additional information sources (such as stereo vision, occlusions and relative object sizes) into the perception process.
+
+Another example highlights this interdependence by showing --- on the basis of the same regularity --- how the lack of such context information can lead to a misperception: When sitting in a stationary train, and another train starts moving on the neighboring platform, one can have the illusion that the own train started moving instead, whereas the outside world remained stationary. This illusion of self-motion as a consequence of sensing is called \emph{vection}, and can be caused in different sensory modalities~\cite{berthoz_perception_1975}.
+
+SMC theory provides an interesting perspective on the interactive nature of perception. However, whereas the mechanisms for dynamically integrating sensing and inference happen subconsciously in humans and do not require explicit cognitive reasoning, they need to be explicitly modeled to be integrated into artificial behavior. Defining them as sensorimotor \emph{regularities}, as presented in the previous \subsecref{subsec:bg:struc:reg}, serves as a foundational concept in our approach.
+
+% ----------------------------------------------------------------
+\subsection{Sensorimotor Regularities}\label{subsec:bg:struc:smrs}
+Sensorimotor regularities (SMRs) are regularitites relating three components, which we have already outlined in \chapref{cha:intro}. Here, we will describe these components in more detail, serving as the foundation of our formalization of SMRs into a computational model.
+
+We define SMRs as
+\begin{equation}\label{eq:smr}
+    h\left(\statecolor{\vect{x}},\actioncolor{\vect{a}}\right) = \sensorcolor{\vect{z}}
+\end{equation}
+where $h$ is a function with arguments
+\begin{itemize}
+    \item $\statecolor{\vect{x}}$, the \textbf{\statecolor{state component}}, which is an environment property influencing the relationship between action and sensing.
+    \item $\actioncolor{\vect{a}}$, the \textbf{\actioncolor{motor component}}, which represent the action space dimensions relevant to the regularity.
+\end{itemize}
+and $\sensorcolor{\vect{z}}$ is the \textbf{\sensorcolor{sensory component}}, which represents the sensory features influenced by actions and state of the environment.
+
+\subsubsection{Inference through SMRs}
+
+Similarly to the previous definition, \citeauthor{bohg_interactive_2017}~\cite{bohg_interactive_2017} describe ``\textit{action perception regularities}'', arguing that each of these components can be inferred from knowledge about the other two, which yields perception and action selection capabilities. Yet, we want to demonstrate the context-dependence of this inference by reiterating the example of distance perception presented in \subsecref{subsec:bg:struc:smct}. The distance $\statecolor{d}$ (\statecolor{state}) between a robot $R$ and a stationary target $T$ can be triangulated by moving with velocity $\actioncolor{v^R}$ in direction $\actioncolor{\alpha^R}$ (\actioncolor{motor}) and observing the visual axis' angular velocity $\sensorcolor{\dot{\varphi}}$ (\sensorcolor{sensory}) (\figref{fig:triang}). In this case, we can indeed infer the state component from the actuation and sensory components.
+
+However, when the target moves with velocity $\statecolor{v^T}$ in direction $\statecolor{\alpha^T}$, the state component includes these additional variables. Knowledge of them is required to infer the distance. Uncertainty in the knowledge about latent state properties, action, and sensor input, thus cause uncertainty in the inference.
+
+Our approach will build upon this simple definition (\equref{eq:smr}) of SMRs.
+
+\begin{figure}[h!]
+    \begin{minipage}[c]{0.48\textwidth}
+        \centering
+        \input{Images/2/triangulation}
+        %\vspace{-10mm}
+        \caption[Triangulation of a Stationary and a Mobile Target]{A robot $R$ infers the distance $\statecolor{d}$ to a stationary (1.) and a moving (2.) target $T$. When $T$ moves, its motion parameters need to be included into the triangulation equation (\ref{eq:triang_vel}).}\label{fig:triang}
+        \vspace{-5mm}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[c]{0.515\textwidth}
+        \begin{align}
+            \text{\textbf{1.}} \quad \sensorcolor{\dot{\varphi}}_t &= \frac{\actioncolor{v}_t^{\actioncolor{R}}\cos\big(\actioncolor{\alpha}_t^{\actioncolor{R}}\big)}{\statecolor{d}_t} \label{eq:triang} \\[1em]
+            \text{\textbf{2.}} \quad \sensorcolor{\dot{\varphi}}_t &= \frac{\mathrm{d}}{\mathrm{d}t}{\left[ \tan^{-1}\left(\frac{\Delta x_t}{\Delta y_t}\right) \right]} \nonumber \\[.5em]
+            &= \frac{\dot{x}_t}{\statecolor{d}_t} \label{eq:triang_vel} \nonumber \\[.5em]
+            &= \frac{\actioncolor{v}_t^{\actioncolor{R}}\cos\big(\actioncolor{\alpha}^{\actioncolor{R}}_t\big) - \statecolor{v}_t^{\statecolor{T}}\cos\big({\statecolor{\alpha}^{\statecolor{T}}_t}\big)}{\statecolor{d}_t}
+        \end{align}
+    \end{minipage}
+\end{figure}
+
+\subsubsection{Leveraging SMRs in Perception and Action}
+As we argued in \chapref{cha:intro}, exploiting SMRs means utilizing them both for perception and action selection. This requires behavior models which are able to utilize the relationship between the different components in all directions. A tight coupling between perception and action is warranted, as opposed to a linear sense-think-act pipeline with a functional decomposition of the two capabilities.
+
+~\citeauthor{bohg_interactive_2017} argue that sensorimotor regularities exist as manifolds in the combined space ($S\times A \times t$) of state and action over time. This notion aligns with the view presented in~\cite{li_biologically_2024}, which we explained in~\subsecref{subsec:bg:struc:reg}. Hence, you could express the requirement for leveraging SMRs like this: The system must holistically represent $S\times A \times t$ space.
+
+The following sections explain the theoretical background of the methods used by our spproach to achieve this tight unified representation.
+
+% =====================================================================================================================================
+\section{Recursive State Estimation}\label{sec:bg:re}
+
+State estimation is a cornerstone of many robotic and control systems, providing a principled way to fuse information from measurements to represent non-measurable quantities and model how these quantities change over time. A state which remains stable over time is called \emph{static}, otherwise \emph{dynamic}. Since both measurements and environment dynamics inherently incorporate uncertainty due to sensor noise and unpredictable interactions, inferring the true state with uncontested confidence is nearly impossible. Instead, the uncertainty of these processes needs to be reflected in a probablistic \emph{belief}. Updating a belief over time and measurement inputs is typically handled by applying a filter algorithm, which increases uncertainty in its prediction of new states, and reduces it by incorporating information from successive observations. We first explain the general concept of \emph{Bayesian filters} in~\subsecref{subsec:bg:re:bf}, before specifying the \emph{Kalman filter} and \emph{extended Kalman filter} in \subsecref{subsec:bg:re:kf} and \subsecref{subsec:bg:re:ekf}, respectively. The background in these subsections is based on~\cite{thrun_probablistic_2005}. Finally, we explain \emph{active interconnections}, which our approach utilizes for multidirectional information exchange between estimators, in \subsecref{subsec:bg:re:ais}.
+
+% ------------------------------------------------------------
+\subsection{Bayesian Filters}\label{subsec:bg:re:bf}
+
+A belief is defined as a posterior distribution
+\begin{equation}\label{eq:belief_history}
+    bel(\vect{x}_t) = p(\vect{x}_t \mid \vect{z}_{1:t}, \vect{u}_{1:t})
+\end{equation}
+where $\vect{x}_t$ represents the environment state at time $t$, $\vect{z}_{1:t}=\lbrack \vect{z}_1,\hdots,\vect{z}_t\rbrack$ are the measurements obtained so far, and $\vect{u}_{1:t}=\lbrack \vect{u}_1,\hdots,\vect{u}_t\rbrack$ are the actions or control inputs previously executed by the agent. We call a state \emph{complete} if all information from previous actions and measurements is contained in it. Treating states as complete is also called the \emph{Markov assumption}. In this case, instead of considering the entire history of past actions and measurements, the belief distribution can be characterized as 
+\begin{equation}\label{eq:belief}
+    bel(\vect{x}_t) = p(\vect{x}_t \mid \vect{x}_{t-1},\vect{z}_{t},\vect{u}_{t})
+\end{equation}
+Following the Bayesian theorem under the Markov assumption, the belief can be computed from 
+\begin{itemize}
+    \item its prior probability, also called \emph{state transition probability}, which we define as
+    \begin{equation}\label{eq:stp}
+        p(\vect{x}_t \mid \vect{x}_{t-1}, \vect{u}_t)
+    \end{equation}
+    \item the measurement likelihood of $\vect{z}_t$, defined as
+    \begin{equation}\label{eq:ml}
+        p(\vect{z}_t \mid \vect{x}_{t})
+    \end{equation}
+\end{itemize}
+as
+\begin{equation}\label{eq:beliefbayes}
+    bel(\vect{x}_t) = \eta \, p(\vect{x}_t \mid \vect{x}_{t-1}, \vect{u}_t) \, p(\vect{z}_t \mid \vect{x}_{t})
+\end{equation}
+where $\eta$ is a normalization parameter. \eequref{eq:beliefbayes} highlights the typical two steps in which Bayesian filters handle the belief. Firstly, as time advances and control $\vect{u}_t$ is applied, a \emph{forward model} calculates the state transition probability, representing the belief after incorporating environment dynamics and usually increasing uncertainty. Secondly, new measurements $\vect{z}_t$ are incorporated in the \emph{measurement model} according to their likelihood (\tableref{algo:bayes}).
+
+To initialize the algorithm, an initial belief $\vect{x}_0$ must be provided. The integral in the Bayes filter algorighm require either a closed form solution or a finite sum to be computable. Since this is rarely the case for real state estimation problems, the belief must be reflected as a finite set of samples or a parametrized probability distribution. Our approach utilizes EKFs, assuming gaussian uncertainty distributions. We describe them in the following section.
+
+\begin{table}{
+\begin{algorithm}[H]
+    \caption{Bayes Filter}
+    \begin{algorithmic}[1]
+        \Statex \textbf{Input:} $bel(\vect{x}_{t-1}), \vect{u}_t, \vect{z}_t$
+        \Statex \textbf{Output:} $bel(\vect{x}_t)$
+        \Statex 
+        \State $\overline{bel}(\vect{x}_t) \gets \int p\left(\vect{x}_t \mid \vect{u}_t, \vect{x}_{t-1}\right) \, bel(\vect{x}_{t-1}) \, d\vect{x}_{t-1}$ \Comment{forward model}
+        \State $bel(\vect{x}_t) \gets \eta \, p\left(\vect{z}_t \mid \vect{x}_t\right) \, \overline{bel}(\vect{x}_t)$ \Comment{measurement model}
+        \State \Return $bel(\vect{x}_t)$
+    \end{algorithmic}
+\end{algorithm}}
+\vspace{-5mm}
+\caption{Bayes Filter Algorithm}\label{algo:bayes}
+\end{table}
+
+\FloatBarrier
+% -----------------------------------------------------------
+\subsection{Kalman Filters}\label{subsec:bg:re:kf}
+
+Kalman Filters (KFs) represent a family of Bayes filters operating in a continuous state space, representing the belief of an $n$-dimensional state $\vect{x}\in\mathbb{R}^n$ at time $t$ as a multivariate Gaussian distribution $\mathcal{N}\left(\vect{\mu}_t,\mat{\Sigma}_t\right)$. They assume the underlying dynamics to be approximately linear with added gaussian noise, such that both the state transition probability \equref{eq:stp} and the measurement likelihood \equref{eq:ml} are represented by linear functions.
+\begin{align}
+    \vect{x}_t & = \mat{A}_t\vect{x}_{t-1} + \mat{B}_t\vect{u}_t + \vect{w}_t && (\text{forward model}) \label{eq:forwardKF}\\
+    \vect{z}_t & = \mat{C}_t\vect{x}_t + \vect{v}_t && (\text{measurement model}) \label{eq:measKF}
+\end{align}
+In \equref{eq:forwardKF}, $\mat{A}_t\in\mathbb{R}^{n\times n}$ is a linear state transition model, $\mat{B}_t\in\mathbb{R}^{n\times n}$ is the control model for action $\vect{u}_t\in\mathbb{R}^m$, and $\vect{w}_t$ is zero-mean Gaussian process noise, reflecting uncertainty in the accuracy of the forward model as covariance matrix $\mat{R}_t$. In \equref{eq:measKF}, $\mat{C}_t\in\mathbb{R}^{k\times n}$ is a linear measurement model for sensor input $\vect{z}_t\in\mathbb{R}^k$, and $\vect{v}_t$ is another zero-mean noise term with covariance matrix $\mat{Q}_t$.
+\begin{table}{
+\begin{algorithm}[H]
+    \caption{Kalman Filter (Linear Case)}
+    \begin{algorithmic}[1]
+        \Statex \textbf{Input:} $\vect{\mu}_{t-1}, \mat{\Sigma}_{t-1}, \vect{u}_t, \vect{z}_t$
+        \Statex \textbf{Output:} $\vect{\mu}_{t}, \mat{\Sigma}_{t}$
+        \Statex 
+        \Statex \textbf{forward model:}
+        \State $\overline{\vect{\mu}}_t \gets \mat{A}_t\vect{\mu}_{t-1} + \mat{B}_t\vect{u}_t$ \Comment{predict mean}
+        \State $\overline{\mat{\Sigma}}_t \gets \mat{A}_t\mat{\Sigma}_{t-1}\mat{A}_t^\top + \mat{R}_t$ \Comment{predict covariance}
+        \Statex
+        \Statex \textbf{measurement model:}
+        \State $\mat{K}_t \gets \overline{\mat{\Sigma}}_t \mat{C}_t^\top \left(\mat{C}_t\overline{\mat{\Sigma}}_t\mat{C}_t^\top + \mat{Q}_t\right)^{-1}$ \Comment{compute the Kalman gain}
+        \State $\vect{\mu}_t \gets \overline{\vect{\mu}}_t + \mat{K}_t \left(\vect{z}_t - \mat{C}_t\overline{\vect{\mu}}_t\right)$
+        \State $\mat{\Sigma}_t \gets (\mat{I} - \mat{K}_t \mat{C}_t)\overline{\mat{\Sigma}}_t$
+        \Statex
+        \State \Return $\vect{\mu}_t, \mat{\Sigma}_t$
+    \end{algorithmic}
+\end{algorithm}}
+\vspace{-5mm}
+\caption{Kalman Filter Algorithm}\label{algo:kf}
+\end{table}
+Algorithmically, the KF simply implements the Bayes filter algorithm using linear forward and measurement models (\equref{eq:forwardKF}, \equref{eq:measKF}). To incorporate new measurements, it computes the \emph{innovation} and the \emph{Kalman gain}. The innovation $\left(\vect{z}_t - \mat{C}_t\overline{\vect{\mu}}_t\right)$ is the difference between the prediction of the measurement model and the actual measurement. The Kalman gain $\mat{K}\in\mathbb{R}^{k\times k}$ weighs the innovation's influence on the belief distribution.
+
+Under the linearity assumption, the KF algorithm provides an optimal and computationally efficient solution for recursive state estimation. However, many real systems exhibit nonlinearities (e.g., robotic kinematics, range/bearing sensors), motivating the use of the \emph{extended} Kalman filter (EKF).
+\FloatBarrier
+% -----------------------------------------------------------
+\subsection{Extended Kalman Filters}\label{subsec:bg:re:ekf}
+To model non-linear environment dynamics and measurement models, we simply replace the linear models in \equref{eq:forwardKF} and \equref{eq:measKF} by nonlinear functions $f$ and $h$:
+\begin{align}
+    \vect{x}_t & = g\left(\vect{x}_{t-1},\vect{u}_t\right) + \vect{w}_t && (\text{forward model}) \label{eq:forwardEKF}\\
+    \vect{z}_t & = h\left(\vect{x}_t\right) + \vect{v}_t && (\text{measurement model}) \label{eq:measEKF}
+\end{align}
+where $\vect{w}_t$ and $\vect{v}_t$ are, like for the standard KF, Gaussian noise terms with covariances $\mat{Q}_t$ and $\mat{R}_t$ respectively. The EKF linearizes these nonlinear transition and measurement functions around the current estimate, preserving the KF structure but accounting for mild nonlinearities. This approach provides a tractable approximation for systems that exhibit moderate deviations from linearity. The EKF algorithm (\tableref{algo:ekf}) achieves this by replacing the linear models $\mat{A}_t$, $\mat{B}_t$ and $\mat{C}_t$ from its linear counterpart (\tableref{algo:kf}) with Jacobians derived from $g$ and $h$ at the current belief mean.
+\begin{table}{
+\begin{algorithm}[H]
+    \caption{Extended Kalman Filter}
+    \begin{algorithmic}[1]
+        \Statex\textbf{Input:} $\vect{\mu}_{t-1}, \mat{\Sigma}_{t-1}, \vect{u}_t, \vect{z}_t$
+        \Statex\textbf{Output:} $\vect{\mu}_{t}, \mat{\Sigma}_{t}$
+        \Statex% 
+        \Statex\textbf{forward model:}
+        \State $\overline{\vect{\mu}}_t \gets g\left(\vect{\mu}_{t-1},\vect{u}_t\right)$ \Comment{predict mean}
+        \State $\overline{\mat{\Sigma}}_t \gets \mat{T}_t\mat{\Sigma}_{t-1}\mat{T}_t^\top + \mat{R}_t$ \Comment{predict covariance}
+        \Statex
+        \Statex \textbf{measurement model:}
+        \State $\mat{K}_t \gets \overline{\mat{\Sigma}}_t \mat{H}_t^\top \left(\mat{H}_t\overline{\mat{\Sigma}}_t\mat{H}_t^\top + \mat{Q}_t\right)^{-1}$ \Comment{compute the Kalman gain}
+        \State $\vect{\mu}_t \gets \overline{\vect{\mu}}_t + \mat{K}_t \left(\vect{z}_t - h\left(\overline{\vect{\mu}}_t\right)\right)$
+        \State $\mat{\Sigma}_t \gets (\mat{I} - \mat{K}_t \mat{H}_t)\overline{\mat{\Sigma}}_t$
+        \Statex
+        \State \Return $\vect{\mu}_t, \mat{\Sigma}_t$
+    \end{algorithmic}
+\end{algorithm}}
+\vspace{-5mm}
+\caption{Extended Kalman Filter Algorithm}\label{algo:ekf}
+\end{table}
+
+% ----------------------------------------------------------------------
+\subsection{Interconnected State Estimation}\label{subsec:bg:re:ais}
+
+Our approach is largely based on the \emph{Active InterCONnect} (AICON) framework~\cite{m-m_omip_2022, battaje_information_2024, mengers_no_2025}. AICON consists of multiple \emph{Recursive Estimators} (REs), each of which reflects a belief over different state features. Individual estimators are linked by \emph{Active Interconnections} (AIs), which relate their estimated quantities among one another and permit a multidirectional exchange of information among them. AICON thus forms a network of interconnected REs, which infer their respective quantities from inputs not only of measurements, but also of related estimates (\figref{fig:ais}). In this subsection, we explain these interconnections, as presented by \citeauthor{battaje_information_2024}~\cite{battaje_information_2024}.
+
+\begin{figure}[t]
+    \centering
+    \input{Images/2/aicon}
+    %\vspace{-10mm}
+    \caption[Components of AICON: Recursive Estimators and Active Interconnections]{In AICON, recursive estimators with beliefs $(\vect{x},\mat{\Sigma})$ are connected to measurements $\vect{z}$ and one another through active interconnections ($f$), forming a network structure. Components actively exchange information to infer their respective estimated quantities. Figure adapted from~\citeauthor{battaje_information_2024}~\cite{battaje_information_2024}}\label{fig:ais}
+    %\vspace{-5mm}
+\end{figure}
+
+Each AI represents a function which relates multiple quantities, such as estimates from different REs, or sensor inputs. To derive it, we start with a closed form expression for one of these quantities. For instance, an AI relating state $\vect{x}_t^{(1)}\in\mathbb{R}^n$ to state $\vect{x}_t^{(2)}\in\mathbb{R}^m$ and measurement $\vect{z}_t\in\mathbb{R}^k$ can be expressed as:
+\begin{equation}
+    \vect{x}_t^{(1)} = h\left(\vect{x}^{(2)}_t , \vect{z}_t\right)
+\end{equation}
+with $h: \mathbb{R}^m \times \mathbb{R}^k \longrightarrow \mathbb{R}^n$. This can be reformed as:
+\begin{align}
+    & \vect{x}^{(1)}_t = h \bigl(\vect{x}^{(2)}_t , \vect{z}_t\bigr),\\
+    & \vect{x}_t^{(1)} - h \bigl(\vect{x}^{(2)}_t , \vect{z}_t\bigr)
+    \vcentcolon= f\bigl(\vect{x}_t^{(1)}, \vect{x}^{(2)}_t , \vect{z}_t\bigr) = \vect{0}.
+\end{align}
+Generally, an AI relating $M$ quantities can be expressed as:
+\begin{equation}
+    f\left(\vect{x}^{(1)}_t , \hdots , \vect{x}^{(M)}_t \right) = \vect{0}
+\end{equation}
+where $f : \mathbb{R}^{\text{dim}(\vect{x}^{(1)})} \times \hdots \times \mathbb{R}^{\text{dim}(\vect{x}^{(M)})} \longrightarrow \mathbb{R}^n$, with $n \in \mathbb{Z}^+$ being the dimension of the AIs \emph{innovation space}, and $\vect{x}^{(i)}=\left(\vect{\mu}^{(i)},\mat{\Sigma}^{(i)}\right)$ including mean and standard deviation of the related estimate or measurement. The innovation space can be the space of one of the related properties, but may also be a distinct, abstract space in which the related quantities are implicitly compared.
+
+These active interconnections are closely related to the measurement models $h$ of extended Kalman filters (\equref{eq:measEKF}) and can be used similarly to update REs. To achieve this, we simply have to replace line 4, as specified in the EKF algorithm (\tableref{algo:ekf}), by
+\begin{equation}
+    \vect{\mu}_t = \overline{\vect{\mu}}_t + \mat{K}_t \cdot r\left(\vect{x}^{(1)}_t , \hdots , \vect{x}^{(M)}_t\right)
+\end{equation}
+
+% ====================================================================================
+\section{Potential Based Control}\label{sec:bg:pbc}
+Robotic control systems often rely on some form of potential. In real-time closed loop control systems, ``potentials'' get continuously adapted by feedback --- even a simple p-controller could be seen as a potential-based controller, aimed at reducing the offset from a desired state. Optimization methods use potential in the form of loss functions in order to determine desireable objectives and approach them with gradient-based techniques. Even in planned behavior, the control ``potential'' follows a predetermined trajectory.
+
+Potential field methods have historically been used in motion planning and robot navigation, where an artificial potential landscape is designed so that the agent is “pulled” to a goal and “pushed” away from obstacles~\cite{koditschek_exact_1987, koren_potential_1991}. The basic idea is that each element in the environment (goal or obstacle) defines a local potential in the configuration space. The robot (or agent) follows the negative gradient of this combined potential to find a path toward the goal while avoiding collisions. However, classical potential fields are prone to local minima, requiring extensive potential function engineering or additional heuristics or methods (e.g., randomized escapes or global planning layers) to address them.
+
+These methods can be extended to broader classes of control tasks, including those where dynamic reactivity and uncertainty are significant concerns. By utilizing predictive models of the environment and the agent's interaction with it, and defining loss functions over their predictions of state beliefs, gradient descent methods can be used to generate actions in accordance with expected environment dynamics. Our approach leverages this type of control, which we describe in the following subsection.
+
+% -----------------------------------------------------------
+\subsection{Gradient Descent for Behavior Generation}\label{subsec:bg:pbc:gd}
+In many robotic or control applications, we can encapsulate an agent's objectives and constraints in a scalar \emph{loss function} $L(\vect{x})$, where $\vect{x}\in\mathbb{R}^n$ denotes the agent's state (or a subset of interest). The agent's behavior is then adapted by minimizing this function with respect to actions or control parameters.
+
+Let the robot's task be characterized by a loss function
+\begin{equation}
+    L\left(\vect{x}\right)=L_\text{goal}\left(\vect{x}\right) + L_\text{obs}\left(\vect{x}\right) + L_\text{other}\left(\vect{x}\right)
+\end{equation}
+where $L_\text{goal}$ penalizes the offset from a desired goal state according to some distance metric. $L_\text{obs}$ represents repulsive potentials (e.g. due to obstacles), penalizing proximity to undesired states, and $L_\text{other}$ encodes any additional terms (e.g., energy constraints or secondary objectives). We can compute the gradient in state space that decreases $L(x)$ as:
+\begin{equation}
+    \nabla L\left(\vect{x}\right)=\left( \frac{\partial L}{\partial x_1}, \frac{\partial L}{\partial x_2}, \hdots, \frac{\partial L}{\partial x_n} \right)^\top
+\end{equation}
+
+If our state changes linearily with our control input, we can directly relate this state space gradient to an action as a simple gradient descent update for the state $\vect{x}_t$ at time $t$
+\begin{equation}
+    \vect{x}_{t} = \vect{x}_{t-1}-\alpha\nabla L\left(\vect{x}_{t-1}\right)
+\end{equation}
+with $\alpha$ being a learning rate or step size that controls how much we move in the negative gradient direction. In a continuous-time control setting, an agent might generate a velocity or force command $\vect{u}_t$ proportional to $-\nabla U\left(\vect{x}_t\right)$.
+
+However, in a multi-step or partially observable scenario, with non-linear and uncertain state beliefs (as presented in \secref{sec:bg:re}), we cannot linearily relate actions to state changes. When the agent's action does not immediately influence the loss or potential, one must \emph{backpropagate} the predicted loss resulting from an action's effect on the state, through a sequence of intermediate states that encode these dynamics. Of course, the states must be related via differentiable functions. Then, instead of computing $\nabla L\left(\vect{x}_t\right)$ directly with respect to the state, we compute partial derivatives with respect to the \emph{previous} action $\vect{u}_{t-1}$:
+\begin{equation}
+    \nabla_{\vect{u}_{t-1}} L\bigl(\vect{x}_t\bigr) = \frac{\partial L\bigl(\vect{x}_t\bigr)}{\partial \vect{x}_t} \, \frac{\partial \vect{x}_t}{\partial \vect{u}_{t-1}}
+\end{equation}
+Thus, we obtain a gradient that tells us how to adapt our previous action to improve the effect on the loss function that the state estimation model predicted according to its forward model. We use it to compute the new action associated
+\begin{equation}
+    \vect{u}_{t} = \vect{u}_{t-1} -\alpha \nabla_{\vect{u}_{t-1}} L\bigl(\vect{x}_t\bigr)
+\end{equation}
+
+By combining this potential-based behavior generation approach with robust state estimation, a robot can iteratively refine its behavior even when immediate feedback is unavailable or noisy. Furthermore, loss functions can relate to abstract states, or even penalize state uncertainty, guiding behavior to efficiently advance toward a solution. Altogether, this gradient-based potential field method provides an elegant, general-purpose mechanism for generating actions that are able to both achieve task objectives and reduce uncertainty. When coupled with robust state estimation (potentially fusing multi-modal sensor data), an agent can \emph{perceive and act} in a unified loop --- constantly updating its belief about the world while adapting its behavior in response to new information. Our approach leverages this technique to incorporate regularities encoded into a network of interconnected recursive estimators, over which the gradient is computed.

@@ -1,0 +1,90 @@
+%\hyphenation{}
+%
+\input{Misc/00-preambel}
+
+\begin{document}
+
+%=================================================================
+
+\input{Misc/01-title}
+\cleardoublepage
+\frontmatter
+\phantomsection
+\addcontentsline{toc}{chapter}{Preface}
+
+%=================================================================
+\input{Misc/04-disclaim}
+\newpage
+%================================================================
+
+% \todolists
+
+%=================================================================
+\input{Misc/05-abstract}
+\newpage
+%================================================================
+
+
+%================================================================
+%Inhaltsverzeichnis
+\phantomsection
+\addcontentsline{toc}{section}{Table of Contents}
+\tableofcontents
+\newpage
+
+%Abbildungsverzeichnis
+\phantomsection
+\addcontentsline{toc}{section}{List of Figures}
+% \small
+\listoffigures
+% \normalsize
+\newpage
+
+%Tabellenverzeichnis
+\phantomsection
+\addcontentsline{toc}{section}{List of Tables} 
+\listoftables
+
+\newpage
+
+\presection{Notation Remarks}
+\input{Misc/06-abbrev}
+\newpage
+
+
+\mainmatter
+\normalsize
+
+% \input{Content/0-example}
+% \newpage
+%================================================================
+\input{Content/1-intro}
+\newpage
+%================================================================
+\input{Content/2-background}
+\newpage
+%================================================================
+\input{Content/3-related_work}
+\newpage
+%================================================================
+\input{Content/4-method}
+\newpage
+%================================================================
+\input{Content/5-experiments}
+\newpage
+%================================================================
+\input{Content/6-discussion}
+\newpage
+%================================================================
+\input{Content/7-conclusion}
+\newpage
+%================================================================
+
+\backmatter
+
+%================================================================
+\input{Misc/appendix}
+%================================================================
+
+
+\end{document}

@@ -1,0 +1,31 @@
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\urlprefix}{URL }
+
+% Example:
+%\bibitem{MyURLCitation}\url{http://www.robotics.tu-berlin.de} (Last accessed: 2016-04-18)
+
+
+
+
+\bibitem{ai_survey} Russell, S. and Norvig, P. ''Artificial Intelligence: A Modern Approach'' (4th ed.), Pearson, 2021
+
+\bibitem{selfperc} Lanillos, P., and Cheng, G. ''Adaptive robot body learning and estimation through predictive coding'', IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), pp. 4083-4090, 2018
+
+\bibitem{activevision} Ognibene, D. and Baldassarre, G., ''Ecological active vision: Four bio-inspired principles to integrate bottom-up and adaptive top-down attention tested with a simple camera-arm robot'', IEEE Transactions on Autonomous Mental Development, 7(1), 3-25, 2015
+
+
+
+
+% Model Based RL
+\bibitem{mbrl} Deisenroth, M. P., Neumann, G. and Peters, J., ''A Survey on Policy Search for Robotics'' Foundations and Trends in Robotics, 2(1-2), pp. 1-142, 2013
+
+% Model Predictive Control
+\bibitem{mpc1} Mayne, D. Q., Rawlings, J. B., Rao, C. V. and Scokaert, P. O. M., ''Constrained Model Predictive Control: Stability and Optimality'', Automatica, 36(6), pp. 789-814, 2000
+
+\bibitem{mpc2} Bertsekas, D. P., ''Model Predictive Control and Reinforcement Learning: A Unified Framework Based on Dynamic Programming'', IFAC-PapersOnLine, 57(8), pp. 1-10, 2024
+
+\bibitem{actinf} Friston, K., Mattout, J. and Kilner, J. ''Action Understanding and Active Inference'', Biological Cybernetics, 104(1-2), pp. 137-160, 2011
+
+
+\end{thebibliography}

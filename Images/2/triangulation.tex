@@ -1,0 +1,58 @@
+\begin{tikzpicture}[scale=1.0]
+    \node[text=black] (num) at (-0.8,4.0) {\textbf{1.}};
+    \node[draw, circle, fill=black, inner sep=3pt, label=left:$R$] (robot) at (0,0) {};
+    \node[draw, circle, fill=black, inner sep=3pt, label=left:$T$] (target) at (0,3) {};
+    \node[draw, circle, inner sep=3pt] (candidate) at (1.2,0.8) {};
+    % robot motion
+    \draw (robot) -- node[midway, left] {$\statecolor{d}$} (target);
+    \draw[->] (robot) -- (candidate);
+    \node[] (vR) at ($(robot)!0.5!(candidate)+(0.0,0.23)$) {$\actioncolor{v^R}$};
+    % robot motion angle
+    \node[] (alphanode) at (1.3,0.0) {};
+    \draw[dotted] (robot) -- (alphanode);
+    \pic [draw, angle radius=1.1cm] {angle=alphanode--robot--candidate};
+    \node[] (alpha) at (0.7,0.23) {$\actioncolor{\alpha^R}$};
+    % target angle
+    \draw[dotted] (candidate) -- (target);
+    \pic [draw=black, ->, angle radius=1.0cm] {angle=robot--target--candidate};
+    \node[] (theta) at (0.17,2.3) {$\sensorcolor{\dot{\varphi}}$};
+    % Coordinate system
+    \begin{scope}[shift={(0.8,3.0)}]
+        \draw[->] (0,0) -- (0.5,0) node[right] {$x$};
+        \draw[->] (0,0) -- (0,0.5) node[above] {$y$};
+        %\node at (0,0) [below left] {0};
+    \end{scope}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}[scale=1.0]
+    \node[text=black] (num) at (-0.8,4.0) {\textbf{2.}};
+    \node[draw, circle, fill=black, inner sep=3pt, label=left:$R$] (robot) at (0,0) {};
+    \node[draw, circle, fill=black, inner sep=3pt, label=left:$T$] (target) at (0,3) {};
+    \node[draw, circle, inner sep=3pt] (candidate) at (2,1) {};
+    \node[draw, circle, inner sep=3pt] (tcandidate) at (1,4) {};
+    \draw (robot) -- node[midway, left] {$\statecolor{d}$} (target);
+    \draw[->] (robot) -- (candidate);
+    \draw[->] (target) -- (tcandidate);
+    \node[] (vR) at ($(robot)!0.5!(candidate)+(0.0,0.22)$) {$\actioncolor{v^R}$};
+    \node[] (vG) at ($(target)!0.5!(tcandidate)+(-0.1,0.15)$) {$\statecolor{v^T}$}; 
+    
+    % target motion angle
+    \node[] (alphanode) at (1,3) {};
+    \draw[dotted] (target) -- (alphanode);
+    \pic [draw, angle radius=0.9cm] {angle=alphanode--target--tcandidate};
+    \node[] (alphat) at (0.53,3.25) {$\statecolor{\alpha^T}$};
+
+    % robot motion angle
+    \node[] (alphanode) at (1.5,0.0) {};
+    \draw[dotted] (robot) -- (alphanode);
+    \pic [draw, angle radius=1.3cm] {angle=alphanode--robot--candidate};
+    \node[] (alphar) at (0.9,0.25) {$\actioncolor{\alpha^R}$};
+
+    % triangulation angle
+    \node[] (tacandidate) at (1,2.3) {};
+    \draw[dotted] (tcandidate) -- (tacandidate);
+    \draw[dotted] (candidate) -- (tcandidate);
+    \pic [draw=black, ->, angle radius=1.5cm] {angle=tacandidate--tcandidate--candidate};
+    \node[] (theta) at (1.17,2.8) {$\sensorcolor{\dot{\varphi}}$};
+
+\end{tikzpicture}

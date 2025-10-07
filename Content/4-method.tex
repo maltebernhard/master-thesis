@@ -1,0 +1,236 @@
+\chapter{Method}\label{cha:method}
+
+This thesis investigates the effects that the exploitation of sensorimotor regularities (SMRs) in AICON has on perception and behavior generation. Behavior is influenced by various sources of uncertainty, such as nonlinear dynamics affecting the agent's actions and the environment it interacts with, or sensory disturbances. By relating environment state, action and sensing, SMRs can alleviate uncertainty over either of these properties by aggregating information from the remaining components. Not only does this information exchange increase the robustness of passive perception --- it also enables agents to identify actions increasing perceptual information, thus yielding capabilities of interactive perception~\cite{bohg_interactive_2017}. We utilize AICON to fuse these capabilities with task-oriented behavior, leveraging its ability to compose behavior from regularities. By dynamically adapting behavior to the context-dependent utility of encoded regularities, AICON achieves high behavioral robustness to disturbances.
+
+Concretely, we introduce SMRs into AICON by modeling them as active interconnections. This modeling approach inherently reflects the 3-component relationship an SMR represents: It relates state estimates, motor actions and sensor inputs. In \sectionref{sec:method:smrs}, we explain this interconnection model and present the AICON configuration utilized in our experimental evaluation, including two concrete SMR instances for depth perception. In \sectionref{sec:method:aicon} we further specify our implementation of AICON, and identify requirements for the model's ability to incorporate SMRs into its action selection. Finally, we present a \emph{task regularity controller} in \secref{sec:methods:baseline}, which represents a na\"ive approach to leveraging SMR-based actions, and serves as a baseline in our evaluation.
+
+% =========================================================================================================
+\section{Implementing SMRs in AICON}\label{sec:method:smrs}
+
+In this section, we describe our model of implementing SMRs into AICON as active interconnections. After generally explaining this approach in \subsecref{subsec:method:smrs:ais}, we present the concrete model utilized in our experiments, including two exemplary SMRs for depth perception, in \subsecref{subsec:method:smrs:specific}.
+
+\subsection{SMRs as Active Interconnections}\label{subsec:method:smrs:ais}
+To embed sensorimotor regularities into AICON, we implement them as active interconnections. They inherently reflect the structure of SMRs and their components, as we defined them in~\subsecref{subsec:bg:struc:smrs}: They connect one \statecolor{\textbf{state component}}, one \actioncolor{\textbf{motor component}} and one \sensorcolor{\textbf{sensory component}}. We represent the state and motor components as recursive estimators, whereas the sensory component is a simple property (\figref{fig:smr-ai}).
+
+\begin{figure}
+    \centering
+    \input{Images/4/smr-ais.tex}
+    \caption[Implementation of SMRs as active interconnections]{SMRs are implemented as active interconnections $f$ between a \statecolor{state component $\vect{x}$}, a \actioncolor{motor component $\vect{a}$} and a \sensorcolor{sensory component $\vect{z}$}. This way, they can be utilized to either predict sensory observations or update action or state estimates. Multiple SMRs can be connected to either component.}
+    \label{fig:smr-ai}
+\end{figure}
+
+As specified in (\equref{eq:smr}), we define SMRs as functions $h$, which relate a \statecolor{state $\vect{x}$} and an \actioncolor{action $\vect{a}$} to an expected \sensorcolor{measurement $\hat{\vect{z}}$}. To express them as active interconnections, we simply define their interconnection model $f$ according to~\subsecref{subsec:bg:re:ais}, such that $f$ compares expected inputs $h(\statecolor{\vect{x}}, \actioncolor{\vect{a}}) = \sensorcolor{\hat{\vect{z}}_t}$ to actual inputs \sensorcolor{$\vect{z}_t$}:
+\begin{align}
+    \vspace{-3mm}
+    h\left(\statecolor{\vect{x}}, \actioncolor{\vect{a}}\right) &= \sensorcolor{\hat{\vect{z}}} \nonumber \\
+    \vspace{-3mm}
+    \Leftrightarrow \nonumber \\
+    \vspace{-3mm}
+    f\left(\statecolor{\vect{x}}, \actioncolor{\vect{a}}, \sensorcolor{\vect{z}}\right) &= h\left(\statecolor{\vect{x}}, \actioncolor{\vect{a}}\right) - \sensorcolor{\vect{z}} = \vect{0} \label{eq:smr-def}
+    \vspace{-3mm}
+\end{align}
+
+% ---------------------------------------------------------------------
+\subsection{SMR-Based Depth Perception in AICON}\label{subsec:method:smrs:specific}
+
+\begin{figure}
+    \centering
+    \input{Images/4/smr-aicon.tex}
+    \caption[AICON Architecture with SMRs for Depth Perception]{For the task of remaining at a constant distance to a target, we implement an AICON model with two estimators: One for estimating the \actioncolor{robot's motion}, and one for estimating the \statecolor{target's position, motion, and radius}. Estimators are updated with \sensorcolor{measurements} and two SMRs for inferring the target's distance, implemented as active interconnections: triangulation $f_T$ and visual angle divergence $f_D$. The task is defined by a goal loss function $g$ of the estimated distance and its belief uncertainty. Figure adapted from~\citeauthor{mengers_no_2025}~\cite{mengers_no_2025}}
+    \label{fig:smr-aicon}
+\end{figure}
+
+In our evaluation, a robot is given the task to maintain a specified distance to a target while exposed to various disturbances. As the robot is not given a distance measurement for the target, it must utilize SMRs to infer the distance. In this subsection, we present the AICON architecture we utilize for this task, including two SMRs enabling the robot to utilize active depth perception. 
+
+\vspace{1em}
+Our AICON configuration (\figref{fig:smr-aicon}) contains only two recursive estimators, which respectively reflect motor- and state component, and sensor measurements:
+\begin{itemize}
+    \item \actioncolor{\textbf{motor component:}} robot velocity $\actioncolor{v}^{\actioncolor{R}}_t$ and direction of movement $\actioncolor{\alpha}^{\actioncolor{R}}_t$
+    \item \statecolor{\textbf{state component:}} target distance $\statecolor{d}$, target bearing $\statecolor{\varphi}$, target motion $\statecolor{v}^{\statecolor{T}}_t, \, \statecolor{\alpha}^{\statecolor{T}}_t$ and target radius $\statecolor{r}$
+    \item \sensorcolor{\textbf{sensory component:}} target bearing $\sensorcolor{\varphi}$ and derivative $\sensorcolor{\dot{\varphi}}$, target visual angle $\sensorcolor{\theta}$ and derivative $\sensorcolor{\dot{\theta}}$
+\end{itemize}
+
+The measurements correspond to properties that are easily obtainable from a 2d camera image. Whereas there is no distance measurement, we equip the model with two SMRs for distance inference --- triangulation and visual angle divergence --- thus enabling SMR-based depth perception. We subsequently present these regularities:
+
+\subsubsection{Triangulation}
+The first regularity, \emph{triangulation}, has already served as an introductory example to SMRs in \subsecref{subsec:bg:struc:smrs}. A robot $R$ can triangulate a target $T$'s distance by observing the angular velocity $\dot{\varphi}$ of its visual axis' shift, considering the relative velocity $v^{RT}_\text{orth.}$ of robot and target orthogonal to said axis:
+
+\begin{align}
+    \begin{split}\label{eq:triang_meth}
+        h_T(\statecolor{\vect{x}}_t,\actioncolor{\vect{a}}_t) = \sensorcolor{\dot{\varphi}}_t &= \frac{v^{RT}_{\text{orth.},t}}{d_t} \\
+        &= \frac{\actioncolor{v}_t^{\actioncolor{R}}\cos\big(\actioncolor{\alpha}^{\actioncolor{R}}_t\big) - \statecolor{v}_t^{\statecolor{T}}\cos\big({\statecolor{\alpha}^{\statecolor{T}}_t}\big)}{\statecolor{d}_t}
+    \end{split}
+\end{align}
+\vspace{-10mm}
+\begin{align}
+    \Leftrightarrow \nonumber \\
+    f_T(\statecolor{\vect{x}}_t,\actioncolor{\vect{a}}_t, \sensorcolor{\dot{\varphi}}_t) &= h_T(\statecolor{\vect{x}}_t,\actioncolor{\vect{a}}_t) - \sensorcolor{\dot{\varphi}}_t
+\end{align}
+where $v_R$ and $v_T$ are the robot's and target's respective velocities, and $\alpha_R$ and $\alpha_T$ their respective directions of movement. When the target is stationary, i.e.\ when $v^G_t=0$ for all $t$, the state component is reduced to only the distance variable.
+
+\subsubsection{Visual Angle Divergence}
+As a second regularity, we identify \emph{visual angle divergence}: Objects are projected onto the image plain of a camera with a visual angle $\theta$ depending on their size and distance~\cite{mccready_size_1985}:
+\begin{equation}\label{eq:vis_ang}
+    \sensorcolor{\theta} = 2\arctan{\frac{\statecolor{r}}{\statecolor{d}}}
+\end{equation}
+where $r$ is the object's radius, and $d$ is the distance. \eequref{eq:vis_ang} provides a measurement model for the target estimator in our model (\figref{fig:smr-aicon}).
+
+When an agent reduces the distance between itself and a target, the object's visual angle \emph{diverges}. The rate of divergence (or convergence, when distance increases) $\dot{\theta}$ corresponds to the current distance and its derivative, which is essentially the relative velocity $v^{RT}_\text{axis}$ between agent and target along their visual axis. We define the SMR for divergence as:
+\begin{align}
+\begin{split}
+    h_D\left(\statecolor{\vect{x}}_t,\actioncolor{\vect{a}}_t\right) = \sensorcolor{\dot{\theta}}_t &= -\frac{2r\cdot v^{RT}_{\text{axis},t}}{d_t^{2} + r^{2}} \\
+    &= -\frac{2 \statecolor{r} \Bigl(\actioncolor{v}_t^{\actioncolor{R}}\sin\big(\actioncolor{\alpha}^{\actioncolor{R}}_t\big) - \statecolor{v}_t^{\statecolor{T}}\sin\big(\statecolor{\alpha}^{\statecolor{T}}_t\big)\Bigr)}{\statecolor{d}_t^{2} + \statecolor{r}^{2}}
+\end{split}
+\end{align}
+\vspace{-10mm}
+\begin{align}
+    \Leftrightarrow \nonumber \\
+    f_D(\statecolor{\vect{x}}_t,\actioncolor{\vect{a}}_t, \sensorcolor{\dot{\theta}}_t) &= h_D(\statecolor{\vect{x}}_t,\actioncolor{\vect{a}}_t) - \sensorcolor{\dot{\theta}}_t
+\end{align}
+
+% =========================================================================================================
+\section{The Effects of SMRs on AICON's Estimation and Behavior Generation}\label{sec:method:aicon}
+
+This section presents details about the state estimation and behavior generation procedure of our AICON implementation. In doing so, we discuss the effects SMRs have on these processes, and identify two requirements for leveraging SMRs in AICON's action selection.
+\begin{enumerate}
+    \item In action selection, SMR must be utilized to predict expected sensor inputs, and apply them in simulated measurement updates.
+    \item Goal-defining loss functions must not only include offsets from a desired state, but also this desired state's estimation uncertainty.
+\end{enumerate}
+
+We explain AICON's estimation model and relate it to the first requirement in \subsecref{subsec:method:aicon:est}. We then explain the action generation process and relate it to the second requirement in \subsecref{subsec:method:aicon:act}.
+
+% -----------------------------------------------------------------
+\subsection{Estimation and Prediction}\label{subsec:method:aicon:est}
+
+We implement an AICON model for simulated environments. Recursive estimators (REs) are implemented as extended Kalman filters, which are interconnected as explained in~\subsecref{subsec:bg:re:ais}. Whereas AICON's components (i.e. estimators, active interconnections and sensors) may operate at different frequencies in real applications, we synchronize them to the timesteps of our simulated environment for simplicity. Accordingly, estimation procedures over the network always follow the same steps in the same order (detailled algorithm in \tableref{algo:aicon}):  
+\begin{enumerate}
+    \item \makebox[10em][l]{\textbf{Forward step:}} 
+    \begin{minipage}[t]{\dimexpr\linewidth-10em}
+        An action is applied, all individual estimator forward models are executed.
+    \end{minipage}
+    \item \makebox[10em][l]{\textbf{Measurement step:}} 
+    \begin{minipage}[t]{\dimexpr\linewidth-10em}
+        New measurements are obtained.
+    \end{minipage}
+    \item \makebox[10em][l]{\textbf{Update step:}} 
+    \begin{minipage}[t]{\dimexpr\linewidth-10em}
+        Measurement models and active interconnections are executed.
+    \end{minipage}
+\end{enumerate}
+
+In state \emph{estimation}, we apply an action $\vect{a}_t$, and then utilize the forward step to predict its effect on the state belief with some amount of uncertainty. Subsequently, sensor inputs $\vect{z}_t$ are used to update the estimate through measurement models and SMRs, reducing uncertainty over $bel(\vect{x}_t)$. For SMRs, this concretely means that they update their respective state- and action component. How much their uncertainty decreases, depends on all properties connected to the SMR: For instance, the triangulation SMR (\subsecref{subsec:method:smrs:specific}) allows inferring an object's distance from the robot's motion, the target's motion and angular bearing velocity. If the robot, however, is very uncertain about the target's or its own motion, this leads to high uncertainty in the distance inference, and a low uncertainty decrease. An SMRs context-dependent utility is thus reflected in the uncertainty of its component updates.
+
+AICON's action generation is based on gradient descent over a \emph{prediction} of a candidate action's effect on the next state estimate. We define that prediction as:
+\begin{equation}\label{eq:prediction}
+    bel(\hat{\vect{x}}_{t+1}) = p\big(\hat{\vect{x}}_{t+1} \mid bel(\vect{x}_t) \, , \, \hat{\vect{a}}_{t+1} \big)
+\end{equation}
+Since we are predicting a future state, real sensor inputs are not available. However, because an SMR inherently reflects a relationship between an action and its sensory consequences, these sensory consequences need to be considered in order for the SMR to have an effect on the prediction, and the derived next action. Therefore, we utilize the prediction means of state $\statecolor{\hat{\vect{\mu}}}_{t+1}^{\statecolor{\vect{x}}}$ and action $\actioncolor{\hat{\vect{\mu}}}_{t+1}^{\actioncolor{\vect{a}}}$ after the forward step to infer \emph{expected} measurements $\sensorcolor{\hat{\vect{z}}}_{t+1}$ from SMRs in the measurement step, and apply them instead:
+
+\begin{equation}
+    \sensorcolor{\hat{\vect{z}}}_{t+1} = f\left(\statecolor{\hat{\vect{\mu}}}_{t+1}^{\statecolor{\vect{x}}},\actioncolor{\hat{\vect{\mu}}}_{t+1}^{\actioncolor{\vect{a}}}\right)
+\end{equation}
+
+Resultingly, the prediction's belief uncertainties incorporate the effects of applying SMRs in the current context.
+
+\begin{table}
+\begin{algorithm}[H]
+    \caption{AICON: synchronized perception model}
+    \begin{algorithmic}[1]
+        \Statex \textbf{Input:}
+        \Statex $\;\bullet$ $\left(V,E\right)$ (AICON graph with estimators $V$ and interconnections $E$)
+        \Statex $\;\bullet$ $bel\left(\vect{x}_{t-1}\right)$ (previous belief)
+        \Statex $\;\bullet$ $\vect{u}_t$ (control input)
+        \Statex $\;\bullet$ $\vect{q} \vcentcolon= \left[(v_1,e_1),\hdots,(v_n,e_n)\right]$ (sequence of interconnection updates)
+        \Statex \textbf{Output:} $bel(\mathcal{X}_t)$ (new belief / prediction)
+        \Statex
+        \Statex \textbf{Forward step:}
+        \State $\overline{bel}\left(\vect{x}_t\right) \gets \emptyset$
+        \For{$v \in V$}
+            \Statex $\quad\;\,$// apply forward model
+            \State $\overline{bel}\left(\vect{x}_t\right)[v] \gets \text{forward-model}(v)\left(bel(\vect{x}_{t-1})[v],\vect{u}_t\right)$ 
+        \EndFor
+        \Statex
+        \Statex \textbf{Measurement step:}
+        \If{estimation}
+            \Statex $\quad\;\,$// get current sensor inputs
+            \State $\vect{z}_t \gets \text{sensor-input}()$
+        \ElsIf{prediction}
+            \Statex $\quad\;\,$// get expected measurements from measurement models / SMRs
+            \State $\vect{z}_t \gets \text{expected-measurements}\left(\overline{bel}\left(\vect{x}_t\right)\right)$
+        \EndIf
+        \Statex
+        \Statex \textbf{Update Step:} 
+        \State $bel\left(\vect{x}_t\right) \gets \overline{bel}\left(\vect{x}_t\right)$
+        \For{$(v_q,e_q) \in \vect{q}$}
+            \Statex $\quad\;\,$// input to $e_q$: measurements and estimates connected to $e$, except $v$
+            \State $\vect{m} \gets \left\{(\vect{z}_t \cup bel\left(\vect{x}_t\right))[v] \mid v \in (\text{connected-quantities}(e_q)\setminus\left\{v_q\right\}) \right\}$
+            \Statex $\quad\;\,$// update estimator $v_q$ with interconnection $e_q$
+            \State $bel\left(\vect{x}_t\right)[v_q] \gets \text{measurement-model}(e_q)(bel\left(\vect{x}_t\right)[v_q],\vect{m})$
+        \EndFor
+        \Statex
+        \State \Return $bel\left(\vect{x}_t\right)$
+    \end{algorithmic}
+\end{algorithm}
+\vspace{-5mm}
+\caption[Algorithm for our AICON model's Estimation and Prediction]{Algorithm for our AICON model's Estimation and Prediction: The \emph{forward step} separately executes all individual estimator forward models. The \emph{measurement step} either retrieves the latest sensor measurements (if the current state is being estimated) or the expected measurements from the estimators' measurement models (if a new state is predicted). In the \emph{update step}, active interconnections are executed to incorporate the measurements and exchange information between estimators. The order of updates must be specified by the user.}\label{algo:aicon}
+\end{table}
+
+% -----------------------------------------------------------------
+\subsection{Behavior Generation}\label{subsec:method:aicon:act}
+
+To understand the role of uncertainty in SMR-based behavior generation, we need to consider their effect on predictions, as explained in the last subsection: Because we are using expected measurements to update the same estimators they were derived from, the estimate means are not changed by these updates, but their uncertainties are reduced. Accordingly, SMR-based actions are motivated by a desire to alleviate uncertainty over a perceived property. As a consequence, AICON's behavior must be guided to not only fulfill a task, but to fulfill it with high \emph{certainty}.
+
+AICON generates new actions through gradient descent optimization. Concretely, it optimizes the previous action with the gradient of a goal-defining loss function $g$, which is computed over the predicted effect of said previous action on the state estimate~\cite{mengers_no_2025}. New actions are then defined as:
+\begin{equation}\label{eq:grad_application}
+    \vect{a}_{t+1} = \vect{k_d}\cdot\vect{a}_t - \vect{k_g}\cdot\nabla_{\vect{a}_t} g \big( bel(\hat{\vect{x}}_{t+1}) \big)
+\end{equation}
+where $bel(\hat{\vect{x}}_{t+1})$ is a prediction according to \equref{eq:prediction}, $\vect{k_g}$ is a gain term applied to the gradient, and $\vect{k_d} = \left[ k_{d,1};\hdots;k_{d,n} \right]$ is a ``decay'' reducing the influence of the previous action, with elements $k_{d,i}\in\left[0\hdots1\right]$.
+
+Consequently, SMR-based actions can represented in the goal gradient when the loss function $g$ penalizes estimation uncertainty of the SMR's state or motor component. To fuse goal directed behavior with SMR-based interactive perception, we can define our goal function as:
+\begin{equation}\label{eq:goal_func}
+    g\big(bel(\hat{\vect{x}}_{t+1})\big) = \underbrace{\vect{k}_\mu\,{\bigl( \vect{x}^\ast - \hat{\vect{\mu}}_{t+1} \bigr)}^2}_{\text{mean offset}} 
+    + \underbrace{\vect{k}_\Sigma\,\sqrt{\text{diag}\left(\hat{\mat{\Sigma}}_{t+1}\right)}}_{\text{uncertainty}}
+\end{equation}
+where $\hat{\vect{\mu}},\hat{\mat{\Sigma}}$ are mean and covariance of the predicted belief, $\vect{x}^\ast$ is the desired goal state, and $\vect{k}_\mu,\vect{k}_\Sigma$ are gain terms. Note that, naturally, only quantities relevant to the goal influence the loss function. The gain values for all other quantities are $0$.
+
+The gradient thus captures how actions can be adapted to increase the perceptual utility of the sensory response. Thus, the goal function not only guides the agent to advance its task, but also to retain a high certainty of relevant properties.
+
+% =========================================================================================================
+\section{Baseline: A Controller for SMR-Based Action}\label{sec:methods:baseline}
+
+After we discussed requirements for leveraging SMRs in AICON-generated behavior in the last section, this section presents another approach to SMR-based behavior, which will serve as a comparable baseline in our experimental evaluation. We design a \emph{regularity controller} (RC), which executes SMR-related actions proportionally to the uncertainty of their state component's estimate.
+
+For example, triangulation of an object's distance requires motion orthogonal to the visual axis between agent and object. The higher the uncertainty over the distance estimate, the more will the RC execute the motion necessary. AICON is still utilized for estimation in the same manner as specified in the previous section, leveraging the encoded SMRs to interconnect state and action estimate with the sensor input and thus driving perception.
+
+What differentiates the RC's exploitation of SMRs from that of AICON's behavior generation process is the controller's lack of context consideration. Because the controller applies SMR-related actions under the assumption ``the more, the better'', and does not predict their effect on estimation uncertainty such as AICON, it does not account for different influences to an SMR's current utility. In a composed behavior, individual SMRs are consequently not dynamically adapted, but only proportionally to one property's estimation uncertainty, rendering the approach more ``na\"ive''.
+
+In our evaluation, we compare AICON-generated behavior (as specified in \equref{eq:grad_application}) with a \emph{task regularity controller} (TRC):
+\begin{align}
+    & \text{\textbf{AICON:}} \quad &&\vect{a}_{t+1} = \vect{k}_d\cdot\vect{a}_t + \vect{k}_g \cdot \nabla_{\vect{a}} g \left(\hat{\vect{\mu}}_{t+1}, \hat{\mat{\Sigma}}_{t+1}\right) \\
+    & \text{\textbf{TRC:}} \quad &&\vect{a}_{t+1} = \vect{k}_d\cdot\vect{a}_t + \vect{k}_g \cdot \Big(\text{TC}(\vect{\mu}_t) + \text{RC}(\mat{\Sigma}_t)\Big)
+\end{align}
+Here, TC is a goal-directed \emph{task controller}
+\begin{equation}
+    \text{TC}(\vect{\mu}_t) = \sum_{x^{(i)} \in \vect{x}^\ast} \vect{a}_{{r_i},t} \, k_i \, {\bigl( x^{(i)} - \mu_t^{(i)} \bigr)}
+\end{equation}
+where \begin{itemize}
+    \setlength\itemsep{0em}
+    \item $\vect{x}^\ast$ is the desired goal state
+    \item $\mu_t^{(i)}$ is the current belief mean for a property $x^{(i)} \in \vect{x}^\ast$
+    \item $\vect{a}_{{r_i},t}$ is a unit length vector specifying the action relating to $x^{(i)}$ (e.g. direction or moving towards a target)
+    \item $k_i$ is a property-specific gain term
+\end{itemize}
+and RC is the regularity controller, which we define as
+\begin{equation}\label{eq:rc}
+    \text{RC}(\mat{\Sigma}_t) = \sum_{x^{(i)} \in \vect{x}^\ast} \sum_{r_i\sim x^{(i)}} \big[ \vect{a}_{{r_i},t}\,k_{r_i}\,\sigma_t^{(i)} \big]
+\end{equation}
+where \begin{itemize}
+    \setlength\itemsep{0em}
+    \item $\vect{x}^\ast$ is the desired goal state
+    \item $r_i$ are the SMRs relating to state feature $x^{(i)}$
+    \item $\sigma_t^{(i)}=\sqrt{\mat{\Sigma}_t^{(ii)}}$ is the standard deviation, or belief \emph{uncertainty}, of $x^{(i)}$
+    \item $\vect{a}_{{r_i},t}$ is a unit length vector specifying the action corresponding to $r_i$ at the current time (e.g. motion direction for triangulation)
+    \item and $k_{r_i}$ is an SMR-specific scalar gain
+\end{itemize}
+
+\citeauthor{battaje_one-object_2022}~\cite{battaje_one-object_2022} utilize a similar approach to complete a grasping task, using gaze fixation and triangulation to infer the positions of a target and obstacles from a camera image.

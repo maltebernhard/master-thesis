@@ -1,0 +1,43 @@
+\begin{tikzpicture}[scale=1.0]
+    % measurements
+    \node[draw, rounded corners, fill=white, minimum width=1.6cm, align=center] (z1) {$\vect{z}^{(1)}$};
+    \node[draw, rounded corners, fill=white, minimum width=1.6cm, align=center] (z2) at ($(z1)+(2.0,0.0)$) {$\vect{z}^{(2)}$};
+    \node[draw, rounded corners, fill=white, minimum width=1.6cm, align=center] (z3) at ($(z2)+(2.0,0.0)$) {$\vect{z}^{(3)}$};
+
+    % estimators
+    \node[draw, re] (x1) at ($(z1)!0.5!(z2)+(0,1.5)$) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x1a) at (0,0.35) {$\vect{x}^{(1)}$};
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x1b) at (0,-0.35) {$\mat{\Sigma}^{(1)}$};
+        \end{tikzpicture}
+    };
+    \node[draw, re] (x2) at ($(z3)+(0,3.0)$) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x2a) at (0,0.35) {$\vect{x}^{(2)}$};
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x2b) at (0,-0.35) {$\mat{\Sigma}^{(2)}$};
+        \end{tikzpicture}
+    };
+    \node[draw, re] (x3) at ($(x1)+(0,3.0)$) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x3a) at (0,0.35) {$\vect{x}^{(3)}$};
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x3b) at (0,-0.35) {$\mat{\Sigma}^{(3)}$};
+        \end{tikzpicture}
+    };
+
+    \node[draw, ellipse, fill=white] (goal) at ($(x3)+(3.0,0)$) {$\text{Goal }g$};
+
+    % active interconnections
+    \node[draw, circle, thick, fill=white] (aboveCircle) at ($(x1)!0.5!(x3)$) {$\sim$};
+    \node[draw, circle, thick, fill=white] (midcircle) at ($(z3)!0.5!(x2)$) {$\sim$};
+
+    % connections
+    \draw[thick] (x1) -- (z1);
+    \draw[thick] (x1) -- (z2);
+    \draw[thick] (midcircle) -- (x1);
+    \draw[thick] (midcircle) -- (x2);
+    \draw[thick] (midcircle) -- (z3);
+    \draw[thick] (x1) -- (aboveCircle);
+    \draw[thick] (x2) -- (aboveCircle);
+    \draw[thick] (x3) -- (aboveCircle);
+    \draw[thick] (x3) -- (goal);
+\end{tikzpicture}

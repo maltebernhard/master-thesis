@@ -1,0 +1,58 @@
+\begin{tikzpicture}[scale=1.0]
+
+    % estimators
+    \node[draw, re] (x1) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x1a) at (0,0.37) {$\vect{\mu}^{(1)}$};
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x1b) at (0,-0.37) {$\mat{\Sigma}^{(1)}$};
+        \end{tikzpicture}
+    };
+    \node[draw, re] (x2) at ($(x1)+(0,-2.0)$) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x2a) at (0,0.37) {$\vect{\mu}^{(2)}$};
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x2b) at (0,-0.37) {$\mat{\Sigma}^{(2)}$};
+        \end{tikzpicture}
+    };
+    \node[draw, re] (x3) at ($(x2)+(0,-2.0)$) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x3a) at (0,0.37) {$\vect{\mu}^{(3)}$};
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x3b) at (0,-0.37) {$\mat{\Sigma}^{(3)}$};
+        \end{tikzpicture}
+    };
+    \node[draw, re] (x4) at ($(x1)!0.5!(x2)+(4.0,0.0)$) {
+        \begin{tikzpicture}
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x3a) at (0,0.37) {$\vect{\mu}^{(4)}$};
+            \node[draw, rounded corners, fill=white, minimum width=1.6cm, minimum height=0.6cm] (x3b) at (0,-0.37) {$\mat{\Sigma}^{(4)}$};
+        \end{tikzpicture}
+    };
+
+    % measurements
+    \node[draw, rounded corners, fill=white, minimum width=1.6cm, align=center] (z1) at ($(x1) + (-4,.5)$) {$\vect{z}^{(1)}$};
+    \node[draw, rounded corners, fill=white, minimum width=1.6cm, align=center] (z2) at ($(x1) + (-4,-.5)$) {$\vect{z}^{(2)}$};
+    \node[draw, rounded corners, fill=white, minimum width=1.6cm, align=center] (z3) at ($(x3)!0.5!(x2) + (-4,0)$) {$\vect{z}^{(3)}$};
+
+    % \node[draw, ellipse, fill=white] (goal) at ($(x3)+(3.0,0)$) {$\text{Goal }g$};
+
+    % active interconnections
+    \node[draw, circle, thick, fill=white] (ai1) at ($(x2)!0.5!(x3)!0.5!(z3)$) {$\sim$};
+    \node[draw, circle, thick, fill=white] (ai2) at ($(x1)!0.5!(x2)!0.5!(x4)$) {$\sim$};
+    
+    \node[] (ai1f) at ($(ai1)+(-1.5,-1.2)$) {$f_A(\vect{x}^{(2)},\vect{x}^{(3)},\vect{z}^{(3)}) = \vect{0}$};
+    \node[] (ai2f) at ($(ai2)+(1.2,1.5)$) {$f_b(\vect{x}^{(1)},\vect{x}^{(2)},\vect{x}^{(4)}) = \vect{0}$};
+
+    % connections
+    \draw[thick] (x1) -- (z1);
+    \draw[thick] (x1) -- (z2);
+    \draw[thick] (ai2) -- (x1);
+    \draw[thick] (ai2) -- (x2);
+    \draw[thick] (ai2) -- (x4);
+    \draw[thick] (x2) -- (ai1);
+    \draw[thick] (x3) -- (ai1);
+    \draw[thick] (z3) -- (ai1);
+    % \draw[thick] (x3) -- (goal);
+
+    % dotted connections
+    \draw[dotted, thick] (ai1) -- (ai1f);
+    \draw[dotted, thick] (ai2) -- (ai2f);
+
+\end{tikzpicture}

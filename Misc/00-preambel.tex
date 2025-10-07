@@ -1,0 +1,492 @@
+\documentclass[
+   final,      				% compile finale document
+   headings = big,      	% big headings
+   english,           		% language
+   a4paper,					% page size
+   pagesize,         		% writes page size in file
+   oneside,         		% one side page layout
+   chapterprefix = false,  	% no 'Chapter' in front of every chapter
+   toc = graduated,        	% graduated table of contents
+   listof = graduated,      % graduated list of tables and list of figures
+   numbers=noenddot, 		% Heading numbering without dots
+]{scrreprt}
+
+% ------------- thesis title - use for switchig between official and alternative ----------------
+% \newcommand{\thesistitle}{Efficient Reinforcement Learning Leveraging Sensorimotor Contingencies}
+% \newcommand{\titlespace}{5em}
+\newcommand{\thesistitle}{Dynamically Leveraging Sensorimotor Regularities by Integrating Perception and Behavior Generation}
+\newcommand{\titlespace}{4em}
+% -----------------------------------------------------------------------------------------------
+
+%%%%%%%% PACKAGES %%%%%%%%%%%%%
+\usepackage[numbers]{natbib}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english,german]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{setspace}
+\usepackage[left]{eurosym}
+\usepackage[thinspace,thinqspace,squaren,textstyle]{SIunits}
+\usepackage{sistyle}
+\usepackage{array,xspace,xkeyval}
+\usepackage{amsfonts,amssymb,amsxtra,amstext}
+\usepackage[version=3]{mhchem}
+\usepackage[section]{placeins}
+\usepackage{fancyhdr}
+\usepackage[]{graphicx}
+\usepackage[dvipsnames]{xcolor}
+%\usepackage[disable]{todonotes}  % EDIT VINCENT
+\usepackage[]{todonotes}
+\usepackage[]{multibib}
+\usepackage[left=3.9cm,right=3.1cm,top=4cm,bottom=4cm]{geometry} %EDIT VINCENT [left=3.4cm,right=2.6cm,top=4cm,bottom=4cm] original
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tikz}
+\usepackage{multicol}
+\usepackage[margin=10pt,font=small,labelfont=bf,format=plain,justification=justified]{caption}
+\usepackage{dcolumn}
+\usepackage{url}
+\usepackage{float}
+%\usepackage{titlesec}
+\usepackage[babel]{csquotes}
+\usepackage[]{varioref}
+\usepackage{hyperref}
+\usepackage{upgreek}
+\usepackage{enumitem}
+\usepackage{lscape}
+\usepackage{verbatim} 
+%\usepackage[linesnumbered,ruled,vlined]{algorithm2e}
+\usepackage{algorithm}
+\hypersetup{
+    unicode=false,                % non-Latin characters in Acrobat's bookmarks
+    pdftoolbar=true,              % show Acrobat's toolbar?
+    pdfmenubar=true,              % show Acrobat's menu?
+    pdffitwindow=false,           % window fit to page when opened
+    pdfstartview={FitH},          % fits the width of the page to the window
+    pdftitle={\thesistitle},      % title
+    pdfauthor={Malte Bernhard},   % author
+    pdfsubject={\thesistitle},    % subject of the document
+    pdfcreator={Malte Bernhard},  % creator of the document
+    pdfproducer={},               % producer of the document
+    pdfkeywords={},               % list of keywords
+    pdfnewwindow=true,            % links in new window
+    colorlinks=true,              % false: boxed links; true: colored links
+    linkcolor=black,              % color of internal links
+    citecolor=black,              % color of links to bibliography
+    filecolor=magenta,            % color of file links
+    urlcolor=black,               % color of external links
+    raiselinks=true,			        % calculate real height of the link
+    breaklinks,                   % Links berstehen Zeilenumbruch
+    verbose,
+%    linktocpage=true,            % Inhaltsverzeichnis verlinkt Seiten
+    % Bookmarks
+    bookmarksopenlevel=1,    % Gliederungstiefe der Bookmarks
+    bookmarksopen=true,      % Expandierte Untermenues in Bookmarks
+    bookmarksnumbered=true,  % Nummerierung der Bookmarks
+    bookmarkstype=toc,       % Art der Verzeichnisses
+    % Anchors
+    plainpages=false,        % Anchors even on plain pages ?
+    pageanchor=true,         % Pages are linkable
+    % PDF Informationen
+    pdfpagemode=UseOutlines, % Bookmarks im Viewer anzeigen
+}
+
+
+%Define colors 
+\xdefinecolor{MyBlue}{cmyk}{0.9, 0.9, 0, 0.216}%{0.5,0,0}
+
+% Internet citations
+\newcites{imgnet}{Internet}
+
+% Settings for preambel
+\newcommand{\frontmatter}[0]{
+  \pagenumbering{Roman}
+  \pagestyle{fancy} 
+  \fancyhf{} 
+  \fancyfoot[OC]{\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\contentsname}{Table of Contents}
+}
+
+% Settings for Content
+\newcommand{\mainmatter}[0]{
+  \pagestyle{fancy} 
+  \fancyhf{} 
+  \fancyhead[RO]{\slshape \nouppercase \leftmark}
+  \fancyfoot[RO]{\thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+  \renewcommand{\footrulewidth}{0.4pt}
+  \pagenumbering{arabic}
+}
+
+% Settings for ending 
+\newcommand{\backmatter}[0]{
+  \phantomsection
+  \addcontentsline{toc}{chapter}{References}
+  \renewcommand{\refname}{Literature}
+  \bibliographystyle{Misc/plainnat-no-url}
+  \phantomsection
+  \addcontentsline{toc}{section}{Bibliography}
+  \bibliography{Misc/literature}
+  \fancyhead[RO]{\slshape \nouppercase References. \leftmark}
+  % \clearpage
+  % \phantomsection
+  % \addcontentsline{toc}{section}{Internet}
+  % \fancyhead[RO]{\slshape \nouppercase References. \leftmark}
+  % \bibliographystyleimgnet{Misc/bachelor}
+  % \bibliographyimgnet{Misc/literature,Misc/custom}
+}
+
+% font style for headings
+\setkomafont{disposition}{\color{MyBlue}\bfseries}
+
+% Spacing
+\renewcommand*{\chapterpagestyle}{fancy}
+\renewcommand*{\chapterheadstartvskip}{\vspace{0cm}}
+\renewcommand*{\chapterheadendvskip}{\vspace{1cm}}
+\onehalfspacing
+\pagestyle{empty}
+
+%====================== Selbstdefinierte Befehle ============================
+% ------------------ packages ----------------------------
+\usepackage{bm}
+\usepackage{longtable}
+\usepackage[normalem]{ulem}
+\usepackage{layout}
+\usepackage{subcaption}
+\usepackage{algpseudocode}
+\usepackage{enumitem}
+\usepackage{footmisc}
+\usepackage{tkz-euclide}
+\usepackage{adjustbox}
+%\usepackage{floatrow}
+% ---------------------------- tikz stuff -----------------------------------
+\usetikzlibrary{
+  calc,
+  patterns,
+  angles,
+  quotes,
+  positioning,
+  shapes.arrows,
+  shapes.geometric,
+  arrows.meta,
+  decorations.markings,
+  intersections,
+  shapes.multipart
+}
+\tikzset{
+  re/.style = {
+    rounded corners,
+    fill=gray!20,
+    minimum width=1.6cm,
+      decoration={
+        markings,
+        mark=at position 0.2 with {\arrow[scale=3.0]{Triangle}},
+        mark=at position 0.7 with {\arrow[scale=3.0]{Triangle}}
+      },
+    postaction={decorate}
+  },
+  connect/.style args={(#1) to (#2) over (#3) by #4}{
+    insert path={
+      let \p1=($(#1)-(#3)$), \n1={veclen(\x1,\y1)}, 
+      \n2={atan2(\y1,\x1)}, \n3={abs(#4)}, \n4={#4>0 ?-180:180}  in 
+      % Draw a straight line from (#1) to a point just before the arc begins
+      (#1) -- ($(#1)!\n1-\n3!(#3)$) 
+      % Draw an arc from the angle \n2 over \n4 degrees with radius \n3
+      arc (\n2:\n2+\n4:\n3) 
+      % Then continue straight to (#2)
+      -- (#2)
+    }
+  },
+  line/.style = {draw, -latex'},
+}
+
+%------------------ images ------------------
+\graphicspath{{./Images/template}, {./Images/}, {./Images/1/}, {./Images/2/}, {./Images/3/}, {./Images/4/}, {./Images/5/}, {./Images/6}}
+%------------------ hypotheses counter ------------------
+\newlist{hypotheses}{enumerate}{1}
+\setlist[hypotheses,1]{label=\textbf{H\arabic*:}, ref=\textbf{\arabic*}}
+% ----------------------- todos --------------------------
+\newcommand{\todoblock}[2]{\todo[inline,color=blue!30]{\textbf{BLOCK: }#1}\par\noindent\colorbox{blue!10}{\parbox{\dimexpr\linewidth-2\fboxsep}{#2}}}
+\newcounter{question}
+\newcommand\question[1]{\refstepcounter{question}\noindent\colorbox{red!30}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{QUESTION:}~#1}}\addcontentsline{qst}{subsection}{#1~\thequestion}}
+\makeatletter
+\newcommand\questionname{question}
+\newcommand\listquestionname{List of Questions}
+\newcommand\listofquestions{%
+    \chapter*{\listquestionname}\@starttoc{qst}}
+\makeatother
+\newcommand{\todolists}{
+  \listofquestions
+  \listoftodos
+  \newpage
+}
+
+% uncomment these to ignore all todos and generate a print version of the thesis
+% \renewcommand{\question}[1]{}
+% \renewcommand{\todoblock}[2]{}
+% \renewcommand{\todo}[2][]{}
+% \renewcommand{\todolists}{}
+
+% ----------------------- references --------------------------
+\newcommand{\hypref}[1]{\hyperref[#1]{H\ref*{#1}}}
+\newcommand{\ssecref}[1]{\hyperref[#1]{Section \ref*{#1}}}
+\newcommand{\secref}[1]{\hyperref[#1]{section \ref*{#1}}}
+\newcommand{\ssubsecref}[1]{\hyperref[#1]{Subsection \ref*{#1}}}
+\newcommand{\subsecref}[1]{\hyperref[#1]{subsection \ref*{#1}}}
+\newcommand{\cchapref}[1]{\hyperref[#1]{Chapter \ref*{#1}}}
+\newcommand{\chapref}[1]{\hyperref[#1]{chapter \ref*{#1}}}
+% \newcommand{\ffigref}[1]{\hyperref[#1]{Figure \ref*{#1}}}
+% \newcommand{\figref}[1]{\hyperref[#1]{figure \ref*{#1}}}
+% \newcommand{\eequref}[1]{\hyperref[#1]{Equation \ref*{#1}}}
+% \newcommand{\equref}[1]{\hyperref[#1]{equation \ref*{#1}}}
+% \newcommand{\ttableref}[1]{\hyperref[#1]{Table \ref*{#1}}}
+% \newcommand{\tableref}[1]{\hyperref[#1]{table \ref*{#1}}}
+\newcommand{\ffigref}[1]{\hyperref[#1]{Fig. \ref*{#1}}}
+\newcommand{\figref}[1]{\hyperref[#1]{fig. \ref*{#1}}}
+\newcommand{\eequref}[1]{\hyperref[#1]{Eq. \ref*{#1}}}
+\newcommand{\equref}[1]{\hyperref[#1]{eq. \ref*{#1}}}
+\newcommand{\ttableref}[1]{\hyperref[#1]{Tab. \ref*{#1}}}
+\newcommand{\tableref}[1]{\hyperref[#1]{tab. \ref*{#1}}}
+% ------------------------- formatting -------------------------
+\newcommand{\statecolor}[1]{\textcolor{blue}{#1}}
+\newcommand{\sensorcolor}[1]{\textcolor[rgb]{0.0, 0.5, 0.1}{#1}}
+\newcommand{\actioncolor}[1]{\textcolor{red}{#1}}
+
+\newcommand{\listHeading}[1]{\parbox{4.7cm}{\textbullet\hspace{5pt}\textbf{#1}}}
+
+\newcommand*\elide{\textup{[\,\dots]}}
+
+\let\originalleft\left
+\let\originalright\right
+\renewcommand{\left}{\mathopen{}\mathclose\bgroup\originalleft}
+\renewcommand{\right}{\aftergroup\egroup\originalright}
+%============================================================================
+
+%Zitatumgebung
+\newcommand{\zitat}[2]{
+  \begin{quote}
+  \textit{\enquote{#1}}{\begin{center}\small #2\end{center}}
+  \end{quote}
+}
+
+\newcommand{\chapterintro}[1]{
+  \vspace{-0.7cm}
+  {\color{MyBlue} \textit{\small{#1}}}
+  \vspace{1cm}
+}
+
+\newcommand{\theme}[1]{
+  \begin{center}
+  \begin{tikzpicture}
+  \node [fill=theme,rounded corners=10pt]
+  {
+    \begin{minipage}[t]{0.95\textwidth}
+    \vspace{10pt}
+    \centering
+    \begin{minipage}[t]{0.95\textwidth}
+    {#1}
+    \end{minipage}
+    \vspace{8pt}
+    \end{minipage}
+  };
+  \end{tikzpicture}
+  \end{center}
+}
+
+%Vorspannumgebung
+\newcommand{\presection}[1]{
+  \phantomsection
+  \addcontentsline{toc}{section}{#1}
+  {\noindent \bfseries \huge \color{MyBlue} #1}
+  \vspace{1cm}
+}
+
+%Abbildungsverweise
+\providecommand*{\aabbvrefname}{Figure}
+\newcommand*{\ffigureref}[1]{%
+  \hyperref[#1]{\aabbvrefname}~\vref{#1}%
+}
+
+\providecommand*{\abbvrefname}{figure}
+\newcommand*{\figureref}[1]{%
+  \hyperref[#1href]{\abbvrefname}~\vref{#1}%
+}
+
+%Tabellenverweise
+\providecommand*{\ttabvrefname}{Tabular}
+\newcommand*{\ttabref}[1]{%
+  \hyperref[#1href]{\ttabvrefname}~\vref{#1}%
+}
+
+\providecommand*{\tabvrefname}{tabular}
+\newcommand*{\tabref}[1]{%
+  \hyperref[#1href]{\tabvrefname}~\vref{#1}%
+}
+
+%Chapterverweise
+\providecommand*{\cchavrefname}{Chapter}
+\newcommand*{\cchapterref}[1]{%
+  \hyperref[#1]{\cchavrefname}~\ref{#1}%
+}
+
+\providecommand*{\chavrefname}{chapter}
+\newcommand*{\chapterref}[1]{%
+  \hyperref[#1]{\chavrefname}~\ref{#1}%
+}
+
+%Sectionverweise
+\providecommand*{\ssecvrefname}{Section}
+\newcommand*{\ssectionref}[1]{%
+  \hyperref[#1]{\ssecvrefname}~\ref{#1}%
+}
+
+\providecommand*{\secvrefname}{section}
+\newcommand*{\sectionref}[1]{%
+  \hyperref[#1]{\secvrefname}~\ref{#1}%
+}
+
+%SubSectionverweise
+\providecommand*{\ssubsecvrefname}{Subsection}
+\newcommand*{\ssubsectionref}[1]{%
+  \hyperref[#1]{\ssubsecvrefname}~\ref{#1}%
+}
+
+\providecommand*{\subsecvrefname}{subsection}
+\newcommand*{\subsectionref}[1]{%
+  \hyperref[#1]{\subsecvrefname}~\ref{#1}%
+}
+
+%%---------- Only ALT ----------------
+%\newcommand{\note}[1]{
+%{\color{MyComment} \textit{\small{#1}}}
+%}
+
+%\newcommand{\arne}[1]{
+%{
+%\color{red} \textit{#1}}
+%}
+
+%\newcommand{\todoh}[1]{
+	%\todo[color=red!40]{#1}
+%}
+
+%\newcommand{\todom}[1]{
+	%\todo{#1}
+%}
+
+%\newcommand{\todol}[1]{
+	%\todo[color=green!40]{#1}
+%}
+
+%\newcommand{\todoq}[1]{
+%%{\color{MyComment}TODO ?: #1}
+%}
+
+%\newcommand{\scaf}[1]{
+%%{\color{MyScaffolding}Scaffolding: #1}
+%}
+
+%\newcommand{\q}[1]{
+%%{\textit{\color{MyQuestion}Question: #1}}
+%}
+
+%\newcommand{\qb}[1]{
+%%{\textit{\color{MyQuestion}QB: #1}}
+%}
+
+%\newcommand{\qa}[1]{
+%%{\textit{\color{MyQuestion}Question: #1}}
+%}
+
+%\newcommand{\alt}[1]{
+%%{\textit{\color{MyComment}[#1]}}
+%}
+
+%\newcommand{\old}[1]{
+%%{\small{\color{MyComment}[OLD: #1]}}
+%}
+
+%\newcommand{\story}[1]{
+%%{\color{MyGreen}#1}
+%}
+
+
+
+%mathe
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\vect}[1]{\bm{\mathrm{#1}}}
+%\newcommand{\vect}[1]{\vec{#1}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+%\newcommand{\vect}[1]{#1}
+
+%xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+\newcommand{\frameSymb}{\mathbf{T}}
+\newcommand{\frameFromTo}[2]{\prescript{#1}{#2}\frameSymb}
+\newcommand{\jacobian}{\mathbf{J}}
+\newcommand{\jacobianInv}{\jacobian^{\#}}
+\newcommand{\inverse}[1]{#1^{-1}}
+\newcommand{\nullspace}{\mathbf{N}}
+\newcommand{\orientation}{\mathbf{R}}
+\newcommand{\cspace}{\mathcal{C}}
+\newcommand{\roadmap}{G\sub{R}}
+\newcommand{\config}{\mathbf{q}}
+\newcommand{\sub}[1]{_{\text{#1}}} 
+\newcommand{\navfunc}{N} 
+\newcommand{\ms}{m} 
+\newcommand{\cost}{C} 
+\newcommand{\costVis}{\cost _{vis}} 
+\newcommand{\method}{Probabilistic Connectivity Roadmap\ }
+\newcommand{\methodAbbrv}{PCR\ }
+\newcommand{\eet}{Exploring / Exploiting Tree planner}
+\newcommand{\tunnel}{S}
+\newcommand{\sphere}{s}
+\newcommand{\tree}{T}
+\newcommand{\eebalance}{\sigma}
+\newcommand{\joint}{q}
+\newcommand{\jointInertia}{\mathbf{M}}
+\newcommand{\jointCentrifugal}{\mathbf{V}}
+\newcommand{\jointGravity}{\mathbf{T}}
+\newcommand{\taskInertia}{\mathbf{\Lambda}}
+\newcommand{\taskCentrifugal}{\mathbf{\Gamma}}
+\newcommand{\taskGravity}{\boldsymbol\eta}
+\newcommand{\task}{\mathbf{x}}
+\newcommand{\taskVel}{\dot{\task}}
+\newcommand{\taskAcc}{\ddot{\task}}
+\newcommand{\taskForces}{\mathbf{F}}
+\newcommand{\forceCtrl}{\taskForces^{*}}
+\newcommand{\configVel}{\dot{\config}}
+\newcommand{\configAcc}{\ddot{\config}}
+\newcommand{\identity}{\mathbf{I}}
+\newcommand{\transpose}[1]{{#1}^{T}}
+\newcommand{\torques}{\boldsymbol\tau}
+\newcommand{\desired}[1]{#1\sub{d}}
+\newcommand{\gain}{k}
+\newcommand{\gains}{\mathbf{K}}
+\newcommand{\jacobianDyn}{\bar{\jacobian}}
+%xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+%Text in Anführungszeichen
+\newcommand{\z}[1]{\glqq#1\grqq }
+
+%Änderung von Description
+\setkomafont{descriptionlabel}{\normalfont\bfseries}
+
+%%Abkürzungsverzeichnis einstellen -- neu
+% START % Näheres siehe http://my.opera.com/timomeinen/blog/show.dml/68644
+\usepackage{nomencl}
+% Befehl umbenennen in abk
+\let\abk\nomenclature
+% Deutsche Überschrift
+\renewcommand{\nomname}{List of Abbreviations}
+% Punkte zw. Abkürzung und Erklärung
+\setlength{\nomlabelwidth}{.20\hsize}
+\renewcommand{\nomlabel}[1]{#1 \dotfill}
+% Zeilenabstände verkleinern
+\setlength{\nomitemsep}{-\parsep}
+\makenomenclature
+%--------------------------------------------------------
