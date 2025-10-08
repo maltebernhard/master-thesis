@@ -8,6 +8,12 @@ Currently, I am working on publishing a paper based on this thesis, which I will
 
 This thesis presents a method for efficiently leveraging sensorimotor regularities (SMRs), which encode how an agent's motor commands modulate sensory input in relation with its environment. The work embeds this interaction structure in the Active InterCONnect (AICON) framework, wherein state estimation and action generation are tightly coupled. By modeling SMRs as active interconnections among relevant state, motor, and sensor components, an agent is equipped with capabilities of interactively perceiving its environment and actively increasing its robustness to disturbances through behavioral adaptation.
 
+## Implementation
+
+The complete source code implementation of the model, simulation environment and experimental analysis described in this thesis is available in a separate repository:
+
+**🔬 Implementation Repository: [github.com/maltebernhard/sensorimotor-regularities-integrated-perception-and-action](https://github.com/maltebernhard/sensorimotor-regularities-integrated-perception-and-action)**
+
 ## Compilation
 Simply run:
 
